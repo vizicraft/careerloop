@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Career Events — CareerLoop</title>
+  <meta name="description" content="Explore career events, workshops, and competitions on CareerLoop." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/app.css?v=2" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="nav">
+      <a class="brand" href="/" aria-label="CareerLoop home">
+        <span class="brand-mark"><img src="/assets/careerloop-logo.png" alt="" width="28" height="28" /></span>
+        <span>CareerLoop</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary">
+        <a class="pill" href="/jobs.html">Jobs</a>
+        <a class="pill active" href="/events.html">Events</a>
+        <a class="pill" href="/interview.html" target="_blank" rel="noopener noreferrer">Interview prep</a>
+        <a class="pill" href="/login.html" id="auth-link">Log in</a>
+      </nav>
+    </div>
+  </header>
+  <main>
+    <section class="hero-sm">
+      <div class="container">
+        <p class="eyebrow">Events</p>
+        <h1>Career events & workshops</h1>
+        <p class="lead">Find workshops, competitions, and career sessions that help you learn, practice, and meet the right people. Always confirm dates and registration details on the event page.</p>
+        <div class="toolbar">
+          <div class="field">
+            <label for="q">Search</label>
+            <input id="q" type="search" placeholder="Event, organizer, location, topic" />
+          </div>
+          <button class="btn primary" id="search-btn" type="button">Search</button>
+        </div>
+      </div>
+    </section>
+    <div class="container">
+      <div id="status" class="muted" style="margin-top:8px"></div>
+      <div id="list" class="grid" aria-live="polite"></div>
+      <div id="empty" class="empty" style="display:none">No events found. Try a different search or check back soon.</div>
+    </div>
+  </main>
+  <footer class="footer"><div class="footer-inner"><span>© 2026 CareerLoop</span><span><a href="/">Home</a> · <a href="/jobs.html">Jobs</a> · <a href="/interview.html" target="_blank" rel="noopener noreferrer">Interview prep</a></span></div></footer>
+  <script type="module">
+    import { api, qs, escapeHtml, getParam, getMe, fmtDate } from '/js/app.js';
+    const list = qs('#list');
+    const empty = qs('#empty');
+    const status = qs('#status');
+    const q = qs('#q');
+    q.value = getParam('q');
+
+    async function load() {
+      status.textContent = 'Loading events...';
+      list.innerHTML = '';
+      empty.style.display = 'none';
+      const params = new URLSearchParams();
+      if (q.value.trim()) params.set('q', q.value.trim());
+      const data = await api('/api/events?' + params.toString());
+      status.textContent = `${data.total} event${data.total === 1 ? '' : 's'}`;
+      if (!data.items.length) { empty.style.display = 'block'; return; }
+      list.innerHTML = data.items.map(item => `
+        <article class="card">
+          <div class="meta">
+            <span class="tag accent">${escapeHtml(item.mode)}</span>
+            <span class="tag">${escapeHtml(fmtDate(item.starts_at))}</span>
+          </div>
+          <h3>${escapeHtml(item.title)}</h3>
+          <p><strong style="color:#fff">${escapeHtml(item.organizer)}</strong> · ${escapeHtml(item.location)}</p>
+          <p>${escapeHtml(item.description).slice(0, 180)}${item.description.length > 180 ? '…' : ''}</p>
+          <div class="meta">${(item.tags||[]).slice(0,4).map(t => `<span class="tag">${escapeHtml(t)}</span>`).join('')}</div>
+          <div class="actions">
+            <a class="btn primary small" href="${escapeHtml(item.registration_url)}" target="_blank" rel="noopener noreferrer">Register / View</a>
+          </div>
+        </article>`).join('');
+    }
+
+    qs('#search-btn').addEventListener('click', load);
+    q.addEventListener('keydown', (e) => { if (e.key === 'Enter') load(); });
+    getMe().then(user => {
+      const a = qs('#auth-link');
+      if (user) { a.textContent = user.role === 'admin' ? 'Admin' : 'Account'; a.href = user.role === 'admin' ? '/admin.html' : '/jobs.html'; }
+    });
+    load().catch(err => { status.textContent = 'Could not load events.'; console.error(err); });
+  </script>
+</body>
+</html>

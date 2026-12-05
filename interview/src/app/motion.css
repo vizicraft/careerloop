@@ -1,0 +1,292 @@
+/* --------------------------------------------------------------------------
+   Material Motion — entrance choreography, ambient drift and state change.
+   Every animated property is transform or opacity so the browser can keep
+   the work on the compositor. No layout-affecting animation, no JS loop.
+   -------------------------------------------------------------------------- */
+
+@keyframes md-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 16px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes md-enter-left {
+  from {
+    opacity: 0;
+    transform: translate3d(-14px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes md-drift-a {
+  from {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    transform: translate3d(7%, 5%, 0) scale(1.1);
+  }
+}
+
+@keyframes md-drift-b {
+  from {
+    transform: translate3d(0, 0, 0) scale(1.05);
+  }
+  to {
+    transform: translate3d(-6%, 7%, 0) scale(1);
+  }
+}
+
+@keyframes md-dash {
+  to {
+    stroke-dashoffset: -320;
+  }
+}
+
+@keyframes md-sheen {
+  from {
+    transform: translate3d(-120%, 0, 0);
+  }
+  to {
+    transform: translate3d(220%, 0, 0);
+  }
+}
+
+@keyframes md-dot {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.35;
+    transform: scale(0.72);
+  }
+}
+
+@keyframes md-underline {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes md-card-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 20px, 0) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes md-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.04);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.md-enter {
+  animation: md-enter var(--md-duration-long) var(--md-ease-decelerate) backwards;
+}
+
+.md-enter-left {
+  animation: md-enter-left var(--md-duration-long) var(--md-ease-decelerate) backwards;
+}
+
+.md-delay-1 {
+  animation-delay: 60ms;
+}
+.md-delay-2 {
+  animation-delay: 120ms;
+}
+.md-delay-3 {
+  animation-delay: 180ms;
+}
+.md-delay-4 {
+  animation-delay: 260ms;
+}
+.md-delay-5 {
+  animation-delay: 340ms;
+}
+
+.md-stagger > * {
+  animation: md-card-in var(--md-duration-long) var(--md-ease-decelerate) backwards;
+}
+.md-stagger > *:nth-child(1) {
+  animation-delay: 60ms;
+}
+.md-stagger > *:nth-child(2) {
+  animation-delay: 120ms;
+}
+.md-stagger > *:nth-child(3) {
+  animation-delay: 180ms;
+}
+.md-stagger > *:nth-child(4) {
+  animation-delay: 240ms;
+}
+.md-stagger > *:nth-child(5) {
+  animation-delay: 300ms;
+}
+.md-stagger > *:nth-child(6) {
+  animation-delay: 360ms;
+}
+
+.md-lift {
+  transition:
+    transform var(--md-duration-medium) var(--md-ease-standard),
+    border-color var(--md-duration-medium) var(--md-ease-standard),
+    background-color var(--md-duration-medium) var(--md-ease-standard),
+    box-shadow var(--md-duration-medium) var(--md-ease-standard);
+}
+.md-lift:hover {
+  transform: translate3d(0, -4px, 0) scale(1.01);
+  box-shadow: 0 18px 40px -22px rgba(15, 23, 42, 0.5);
+}
+.md-lift:active {
+  transform: translate3d(0, -1px, 0) scale(0.99);
+  transition-duration: var(--md-duration-short);
+}
+
+.md-card-in {
+  animation: md-card-in var(--md-duration-long) var(--md-ease-decelerate) backwards;
+}
+
+.md-pop {
+  animation: md-pop var(--md-duration-medium) var(--md-ease-emphasized);
+}
+
+.md-press:active {
+  transform: scale(0.97);
+  transition: transform var(--md-duration-short) var(--md-ease-accelerate);
+}
+
+.md-arrow {
+  transition: transform var(--md-duration-medium) var(--md-ease-standard);
+}
+.md-lift:hover .md-arrow,
+.group:hover .md-arrow {
+  transform: translate3d(3px, 0, 0);
+}
+
+.md-sheen {
+  position: relative;
+  overflow: hidden;
+}
+.md-sheen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    100deg,
+    transparent 28%,
+    rgba(255, 255, 255, 0.22) 50%,
+    transparent 72%
+  );
+  transform: translate3d(-120%, 0, 0);
+}
+.md-sheen:hover::after {
+  animation: md-sheen var(--md-duration-emphasized) var(--md-ease-standard);
+}
+
+.md-dot {
+  animation: md-dot 2s var(--md-ease-standard) infinite;
+}
+
+.md-ambient-a {
+  animation: md-drift-a 19s ease-in-out infinite alternate;
+  will-change: transform;
+}
+.md-ambient-b {
+  animation: md-drift-b 23s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+.md-wire {
+  stroke-dasharray: 3 13;
+  animation: md-dash 9s linear infinite;
+}
+
+.md-underline {
+  transform-origin: left center;
+  animation: md-underline var(--md-duration-emphasized) var(--md-ease-emphasized)
+    300ms backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .md-enter,
+  .md-enter-left,
+  .md-stagger > *,
+  .md-card-in,
+  .md-pop,
+  .md-lift,
+  .md-ambient-a,
+  .md-ambient-b,
+  .md-wire,
+  .md-dot,
+  .md-underline,
+  .md-sheen:hover::after,
+  .animate-live,
+  .animate-fade-in,
+  .animate-waw {
+    animation: none !important;
+  }
+  .md-lift,
+  .md-press,
+  .md-arrow,
+  .md-sheen::after {
+    transition: none !important;
+  }
+}
+
+/* Modal / dialog transitions — compositor-only, reduced-motion safe. */
+@keyframes md-backdrop-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes md-dialog-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.md-modal-backdrop {
+  animation: md-backdrop-in var(--md-duration-medium) var(--md-ease-standard);
+}
+
+.md-modal-panel {
+  animation: md-dialog-in var(--md-duration-long) var(--md-ease-emphasized);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .md-modal-backdrop,
+  .md-modal-panel {
+    animation: none !important;
+  }
+}

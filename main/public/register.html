@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Create account — CareerLoop</title>
+  <meta name="description" content="Create your CareerLoop account to save opportunities and track your next move." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/app.css?v=2" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="nav">
+      <a class="brand" href="/" aria-label="CareerLoop home">
+        <span class="brand-mark"><img src="/assets/careerloop-logo.png" alt="" width="28" height="28" /></span>
+        <span>CareerLoop</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary">
+        <a class="pill" href="/jobs.html">Jobs</a>
+        <a class="pill" href="/events.html">Events</a>
+        <a class="pill" href="/interview.html" target="_blank" rel="noopener noreferrer">Interview prep</a>
+        <a class="pill" href="/login.html">Log in</a>
+      </nav>
+    </div>
+  </header>
+  <main>
+    <div class="container">
+      <p class="eyebrow">Get started</p>
+      <h1>Create your account</h1>
+      <p class="lead">Save jobs and events, and keep your next move organized in one place.</p>
+      <div class="form-card">
+        <form id="register-form" class="stack" novalidate>
+          <div class="field">
+            <label for="name">Full name</label>
+            <input id="name" name="name" type="text" autocomplete="name" maxlength="80" required />
+          </div>
+          <div class="field">
+            <label for="email">Email</label>
+            <input id="email" name="email" type="email" autocomplete="email" maxlength="200" required />
+          </div>
+          <div class="field">
+            <label for="password">Password</label>
+            <input id="password" name="password" type="password" autocomplete="new-password" minlength="8" maxlength="128" required />
+            <span class="muted" style="font-size:13px">At least 8 characters.</span>
+          </div>
+          <div id="msg" class="msg error" style="display:none"></div>
+          <button class="btn primary" type="submit">Create account</button>
+        </form>
+        <p class="muted" style="margin-top:18px">Already have an account? <a href="/login.html">Log in</a>.</p>
+      </div>
+    </div>
+  </main>
+  <footer class="footer"><div class="footer-inner"><span>© 2026 CareerLoop</span><span><a href="/">Home</a> · <a href="/jobs.html">Jobs</a> · <a href="/events.html">Events</a></span></div></footer>
+  <script type="module">
+    import { api, qs, setMsg } from '/js/app.js';
+    const form = qs('#register-form');
+    const msg = qs('#msg');
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      setMsg(msg, '');
+      const name = qs('#name').value.trim();
+      const email = qs('#email').value.trim();
+      const password = qs('#password').value;
+      if (!name || !email || !password) return setMsg(msg, 'Please fill in all fields.');
+      if (password.length < 8) return setMsg(msg, 'Password must be at least 8 characters.');
+      const btn = form.querySelector('button[type="submit"]');
+      btn.disabled = true; btn.textContent = 'Creating account...';
+      try {
+        await api('/api/auth/register', { method:'POST', body: JSON.stringify({ name, email, password }) });
+        location.href = '/jobs.html';
+      } catch (err) {
+        setMsg(msg, err.data?.issues?.[0]?.message || err.message || 'Could not create account.');
+      } finally {
+        btn.disabled = false; btn.textContent = 'Create account';
+      }
+    });
+  </script>
+</body>
+</html>

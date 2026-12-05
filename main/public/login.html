@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Log in — CareerLoop</title>
+  <meta name="description" content="Log in to your CareerLoop account." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/app.css?v=2" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="nav">
+      <a class="brand" href="/" aria-label="CareerLoop home">
+        <span class="brand-mark"><img src="/assets/careerloop-logo.png" alt="" width="28" height="28" /></span>
+        <span>CareerLoop</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary">
+        <a class="pill" href="/jobs.html">Jobs</a>
+        <a class="pill" href="/events.html">Events</a>
+        <a class="pill" href="/interview.html" target="_blank" rel="noopener noreferrer">Interview prep</a>
+        <a class="pill active" href="/login.html">Log in</a>
+      </nav>
+    </div>
+  </header>
+  <main>
+    <div class="container">
+      <p class="eyebrow">Welcome back</p>
+      <h1>Log in</h1>
+      <p class="lead">Access your CareerLoop account.</p>
+      <div class="form-card">
+        <form id="login-form" class="stack" novalidate>
+          <div class="field">
+            <label for="email">Email</label>
+            <input id="email" name="email" type="email" autocomplete="email" maxlength="200" required />
+          </div>
+          <div class="field">
+            <label for="password">Password</label>
+            <input id="password" name="password" type="password" autocomplete="current-password" maxlength="128" required />
+          </div>
+          <div id="msg" class="msg error" style="display:none"></div>
+          <button class="btn primary" type="submit">Log in</button>
+        </form>
+        <p class="muted" style="margin-top:18px">New to CareerLoop? <a href="/register.html">Create an account</a>.</p>
+      </div>
+    </div>
+  </main>
+  <footer class="footer"><div class="footer-inner"><span>© 2026 CareerLoop</span><span><a href="/">Home</a> · <a href="/jobs.html">Jobs</a> · <a href="/events.html">Events</a></span></div></footer>
+  <script type="module">
+    import { api, qs, setMsg, getParam } from '/js/app.js';
+    const form = qs('#login-form');
+    const msg = qs('#msg');
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      setMsg(msg, '');
+      const email = qs('#email').value.trim();
+      const password = qs('#password').value;
+      if (!email || !password) return setMsg(msg, 'Please enter your email and password.');
+      const btn = form.querySelector('button[type="submit"]');
+      btn.disabled = true; btn.textContent = 'Logging in...';
+      try {
+        await api('/api/auth/login', { method:'POST', body: JSON.stringify({ email, password }) });
+        const next = getParam('next');
+        location.href = next && next.startsWith('/') ? next : '/jobs.html';
+      } catch (err) {
+        setMsg(msg, err.message || 'Could not log in.');
+      } finally {
+        btn.disabled = false; btn.textContent = 'Log in';
+      }
+    });
+  </script>
+</body>
+</html>

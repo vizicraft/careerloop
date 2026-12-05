@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Admin — CareerLoop</title>
+  <meta name="robots" content="noindex" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/app.css?v=2" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="nav">
+      <a class="brand" href="/" aria-label="CareerLoop home">
+        <span class="brand-mark"><img src="/assets/careerloop-logo.png" alt="" width="28" height="28" /></span>
+        <span>CareerLoop</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary">
+        <a class="pill" href="/jobs.html">Jobs</a>
+        <a class="pill" href="/events.html">Events</a>
+        <a class="pill" href="/account.html" id="account-link">Account</a>
+        <button class="pill" id="logout-btn" type="button">Log out</button>
+      </nav>
+    </div>
+  </header>
+  <main>
+    <div class="container">
+      <p class="eyebrow">Admin</p>
+      <h1>Manage listings</h1>
+      <p class="lead">Create and manage jobs, internships, and events. Only admin accounts can access this page.</p>
+      <div id="auth-msg" class="notice" style="display:none"></div>
+
+      <div class="split" style="margin-top:28px">
+        <section class="form-card" style="max-width:none;margin-top:0">
+          <h2 style="margin:0 0 16px;font-size:24px;font-weight:500">Add job / internship</h2>
+          <form id="job-form" class="stack">
+            <div class="field"><label for="job-title">Title</label><input id="job-title" required maxlength="140" /></div>
+            <div class="field"><label for="job-company">Company</label><input id="job-company" required maxlength="120" /></div>
+            <div class="field"><label for="job-location">Location</label><input id="job-location" required maxlength="120" /></div>
+            <div class="field"><label for="job-type">Type</label><select id="job-type"><option value="job">Job</option><option value="internship">Internship</option></select></div>
+            <div class="field"><label for="job-mode">Work mode</label><select id="job-mode"><option value="onsite">Onsite</option><option value="remote">Remote</option><option value="hybrid">Hybrid</option></select></div>
+            <div class="field"><label for="job-apply">Apply URL</label><input id="job-apply" type="url" required maxlength="500" placeholder="https://..." /></div>
+            <div class="field"><label for="job-tags">Tags (comma separated)</label><input id="job-tags" maxlength="200" placeholder="React, Entry level" /></div>
+            <div class="field"><label for="job-desc">Description</label><textarea id="job-desc" required maxlength="5000"></textarea></div>
+            <div id="job-msg" class="msg error" style="display:none"></div>
+            <button class="btn primary" type="submit">Create job</button>
+          </form>
+        </section>
+
+        <section class="form-card" style="max-width:none;margin-top:0">
+          <h2 style="margin:0 0 16px;font-size:24px;font-weight:500">Add event</h2>
+          <form id="event-form" class="stack">
+            <div class="field"><label for="evt-title">Title</label><input id="evt-title" required maxlength="140" /></div>
+            <div class="field"><label for="evt-org">Organizer</label><input id="evt-org" required maxlength="120" /></div>
+            <div class="field"><label for="evt-location">Location</label><input id="evt-location" required maxlength="120" /></div>
+            <div class="field"><label for="evt-mode">Mode</label><select id="evt-mode"><option value="online">Online</option><option value="offline">Offline</option><option value="hybrid">Hybrid</option></select></div>
+            <div class="field"><label for="evt-start">Starts at</label><input id="evt-start" type="datetime-local" required /></div>
+            <div class="field"><label for="evt-end">Ends at (optional)</label><input id="evt-end" type="datetime-local" /></div>
+            <div class="field"><label for="evt-url">Registration URL</label><input id="evt-url" type="url" required maxlength="500" placeholder="https://..." /></div>
+            <div class="field"><label for="evt-tags">Tags (comma separated)</label><input id="evt-tags" maxlength="200" placeholder="Workshop, Career" /></div>
+            <div class="field"><label for="evt-desc">Description</label><textarea id="evt-desc" required maxlength="5000"></textarea></div>
+            <div id="event-msg" class="msg error" style="display:none"></div>
+            <button class="btn primary" type="submit">Create event</button>
+          </form>
+        </section>
+      </div>
+
+      <h2 class="section-title">Jobs</h2>
+      <div class="table-wrap"><table><thead><tr><th>Title</th><th>Company</th><th>Type</th><th>Location</th><th></th></tr></thead><tbody id="jobs-body"><tr><td colspan="5" class="muted">Loading...</td></tr></tbody></table></div>
+
+      <h2 class="section-title">Events</h2>
+      <div class="table-wrap"><table><thead><tr><th>Title</th><th>Organizer</th><th>Starts</th><th>Mode</th><th></th></tr></thead><tbody id="events-body"><tr><td colspan="5" class="muted">Loading...</td></tr></tbody></table></div>
+    </div>
+  </main>
+  <footer class="footer"><div class="footer-inner"><span>© 2026 CareerLoop</span><span>Admin</span></div></footer>
+  <script type="module">
+    import { api, qs, escapeHtml, getMe, logout, setMsg, fmtDate } from '/js/app.js';
+    const authMsg = qs('#auth-msg');
+    const jobsBody = qs('#jobs-body');
+    const eventsBody = qs('#events-body');
+
+    function tagsFrom(str) {
+      return str.split(',').map(s => s.trim()).filter(Boolean).slice(0, 12);
+    }
+
+    async function loadJobs() {
+      const data = await api('/api/jobs?limit=100');
+      jobsBody.innerHTML = data.items.length ? data.items.map(item => `
+        <tr>
+          <td>${escapeHtml(item.title)}</td>
+          <td>${escapeHtml(item.company)}</td>
+          <td>${escapeHtml(item.type)}</td>
+          <td>${escapeHtml(item.location)}</td>
+          <td><button class="btn small" data-del-job="${escapeHtml(item.id)}">Delete</button></td>
+        </tr>`).join('') : '<tr><td colspan="5" class="muted">No jobs yet.</td></tr>';
+    }
+
+    async function loadEvents() {
+      const data = await api('/api/events?limit=100');
+      eventsBody.innerHTML = data.items.length ? data.items.map(item => `
+        <tr>
+          <td>${escapeHtml(item.title)}</td>
+          <td>${escapeHtml(item.organizer)}</td>
+          <td>${escapeHtml(fmtDate(item.starts_at))}</td>
+          <td>${escapeHtml(item.mode)}</td>
+          <td><button class="btn small" data-del-event="${escapeHtml(item.id)}">Delete</button></td>
+        </tr>`).join('') : '<tr><td colspan="5" class="muted">No events yet.</td></tr>';
+    }
+
+    async function init() {
+      const user = await getMe();
+      if (!user) { location.href = '/login.html?next=/admin.html'; return; }
+      if (user.role !== 'admin') {
+        authMsg.style.display = 'block';
+        authMsg.textContent = 'This account does not have admin access.';
+        return;
+      }
+      authMsg.style.display = 'block';
+      authMsg.textContent = `Signed in as ${user.email}.`;
+      await Promise.all([loadJobs(), loadEvents()]);
+    }
+
+    qs('#logout-btn').addEventListener('click', logout);
+
+    qs('#job-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const msg = qs('#job-msg'); setMsg(msg, '');
+      try {
+        await api('/api/jobs', { method: 'POST', body: JSON.stringify({
+          title: qs('#job-title').value.trim(),
+          company: qs('#job-company').value.trim(),
+          location: qs('#job-location').value.trim(),
+          type: qs('#job-type').value,
+          work_mode: qs('#job-mode').value,
+          apply_url: qs('#job-apply').value.trim(),
+          tags: tagsFrom(qs('#job-tags').value),
+          description: qs('#job-desc').value.trim(),
+          is_active: true,
+        })});
+        e.target.reset();
+        setMsg(msg, 'Job created.', 'ok');
+        await loadJobs();
+      } catch (err) { setMsg(msg, err.data?.issues?.[0]?.message || err.message); }
+    });
+
+    qs('#event-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const msg = qs('#event-msg'); setMsg(msg, '');
+      try {
+        const starts = qs('#evt-start').value;
+        const ends = qs('#evt-end').value;
+        await api('/api/events', { method: 'POST', body: JSON.stringify({
+          title: qs('#evt-title').value.trim(),
+          organizer: qs('#evt-org').value.trim(),
+          location: qs('#evt-location').value.trim(),
+          mode: qs('#evt-mode').value,
+          starts_at: starts ? new Date(starts).toISOString() : '',
+          ends_at: ends ? new Date(ends).toISOString() : null,
+          registration_url: qs('#evt-url').value.trim(),
+          tags: tagsFrom(qs('#evt-tags').value),
+          description: qs('#evt-desc').value.trim(),
+          is_active: true,
+        })});
+        e.target.reset();
+        setMsg(msg, 'Event created.', 'ok');
+        await loadEvents();
+      } catch (err) { setMsg(msg, err.data?.issues?.[0]?.message || err.message); }
+    });
+
+    document.addEventListener('click', async (e) => {
+      const jobId = e.target?.dataset?.delJob;
+      const eventId = e.target?.dataset?.delEvent;
+      if (jobId) {
+        if (!confirm('Delete this job?')) return;
+        await api('/api/jobs/' + encodeURIComponent(jobId), { method: 'DELETE' });
+        await loadJobs();
+      }
+      if (eventId) {
+        if (!confirm('Delete this event?')) return;
+        await api('/api/events/' + encodeURIComponent(eventId), { method: 'DELETE' });
+        await loadEvents();
+      }
+    });
+
+    init().catch(err => { authMsg.style.display = 'block'; authMsg.textContent = err.message || 'Failed to load admin.'; });
+  </script>
+</body>
+</html>

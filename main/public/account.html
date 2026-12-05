@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Account — CareerLoop</title>
+  <meta name="robots" content="noindex" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/app.css?v=2" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="nav">
+      <a class="brand" href="/" aria-label="CareerLoop home">
+        <span class="brand-mark"><img src="/assets/careerloop-logo.png" alt="" width="28" height="28" /></span>
+        <span>CareerLoop</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary">
+        <a class="pill" href="/jobs.html">Jobs</a>
+        <a class="pill" href="/events.html">Events</a>
+        <a class="pill" href="/interview.html" target="_blank" rel="noopener noreferrer">Interview prep</a>
+        <button class="pill" id="logout-btn" type="button">Log out</button>
+      </nav>
+    </div>
+  </header>
+  <main>
+    <div class="container">
+      <p class="eyebrow">Account</p>
+      <h1>Your account</h1>
+      <p class="lead">Manage your CareerLoop session and access opportunities.</p>
+      <div class="form-card">
+        <div id="content" class="muted">Loading account...</div>
+      </div>
+    </div>
+  </main>
+  <footer class="footer"><div class="footer-inner"><span>© 2026 CareerLoop</span><span><a href="/">Home</a> · <a href="/jobs.html">Jobs</a> · <a href="/events.html">Events</a></span></div></footer>
+  <script type="module">
+    import { getMe, logout, escapeHtml } from '/js/app.js';
+    const content = document.getElementById('content');
+    document.getElementById('logout-btn').addEventListener('click', logout);
+    getMe().then(user => {
+      if (!user) { location.href = '/login.html?next=/account.html'; return; }
+      content.innerHTML = `
+        <div class="stack">
+          <div><div class="muted" style="font-size:13px">Name</div><div>${escapeHtml(user.name)}</div></div>
+          <div><div class="muted" style="font-size:13px">Email</div><div>${escapeHtml(user.email)}</div></div>
+          <div><div class="muted" style="font-size:13px">Role</div><div>${escapeHtml(user.role)}</div></div>
+          <div class="actions" style="margin-top:8px">
+            <a class="btn primary" href="/jobs.html">Browse jobs</a>
+            <a class="btn" href="/events.html">Browse events</a>
+            ${user.role === 'admin' ? '<a class="btn" href="/admin.html">Admin</a>' : ''}
+          </div>
+        </div>`;
+    }).catch(() => { location.href = '/login.html?next=/account.html'; });
+  </script>
+</body>
+</html>

@@ -1,0 +1,396 @@
+@import "tailwindcss";
+@import "@xyflow/react/dist/style.css";
+
+:root {
+  /* Warm Editorial Studio: warm paper surfaces, deep ink, terracotta accent. */
+  --background: #f7f5f0;
+  --foreground: #1a1917;
+  --panel: #ffffff;
+  --panel-2: #efeae0;
+  --border: #e5dfd3;
+  --border-strong: #cfc7b8;
+  --muted: #57534e;
+  --accent: #b84a27;
+  --accent-hover: #9f3d1e;
+  --accent-cobalt: #1d4ed8;
+
+  /* Subtle frosted header surface only */
+  --glass-bg: rgba(247, 245, 240, 0.88);
+  --glass-bg-strong: rgba(255, 255, 255, 0.94);
+  --glass-border: rgba(229, 223, 211, 0.9);
+  --glass-line: rgba(87, 83, 78, 0.18);
+  --glass-shadow: 0 12px 32px -20px rgba(26, 25, 23, 0.22);
+
+  --accent-red: #dc2626;
+  --accent-emerald: #047857;
+  --accent-amber: #b45309;
+
+  /* Material 3 motion tokens — transform/opacity only, GPU composited. */
+  --md-ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --md-ease-emphasized: cubic-bezier(0.2, 0, 0, 1);
+  --md-ease-decelerate: cubic-bezier(0, 0, 0, 1);
+  --md-ease-accelerate: cubic-bezier(0.3, 0, 1, 1);
+  --md-duration-short: 150ms;
+  --md-duration-medium: 300ms;
+  --md-duration-long: 500ms;
+  --md-duration-emphasized: 700ms;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-panel: var(--panel);
+  --color-panel-2: var(--panel-2);
+  --color-line: var(--border);
+  --color-line-strong: var(--border-strong);
+  --color-muted: var(--muted);
+  --color-glass: var(--glass-bg);
+  --color-glass-strong: var(--glass-bg-strong);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+html,
+body {
+  min-height: 100%;
+  background: var(--background);
+  color: var(--foreground);
+}
+
+body {
+  font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+* {
+  border-color: var(--border);
+}
+
+::selection {
+  background: rgba(184, 74, 39, 0.16);
+}
+
+/* Visible keyboard focus — never rely on the browser default. */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid #1d4ed8;
+  outline-offset: 2px;
+}
+
+/* Explicit interaction affordance for all native/custom interactive controls. */
+:where(a[href], button:not(:disabled), summary, select:not(:disabled), label[for], input[type="checkbox"]:not(:disabled), input[type="radio"]:not(:disabled), [role="button"]:not([aria-disabled="true"]), [role="tab"], [role="switch"]) {
+  cursor: pointer;
+}
+
+:where(button:disabled, select:disabled, input:disabled, [aria-disabled="true"]) {
+  cursor: not-allowed;
+}
+
+/* Thin warm scrollbars */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #cfc7b8 transparent;
+}
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+*::-webkit-scrollbar-thumb {
+  background: #cfc7b8;
+  border-radius: 4px;
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* Glassmorphism surfaces — frosted, layered, still light-first. */
+.glass-panel {
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+}
+
+.glass-subtle {
+  background: rgba(255, 255, 255, 0.52);
+  border: 1px solid rgba(255, 255, 255, 0.62);
+  box-shadow: 0 8px 24px -18px rgba(15, 23, 42, 0.35);
+  backdrop-filter: blur(12px) saturate(130%);
+  -webkit-backdrop-filter: blur(12px) saturate(130%);
+}
+
+.glass-inset {
+  background: rgba(241, 245, 249, 0.62);
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+/* React Flow light overrides */
+.react-flow {
+  --xy-background-color: #f8fafc;
+  --xy-edge-stroke: #94a3b8;
+  --xy-edge-stroke-selected: #2563eb;
+  --xy-connectionline-stroke: #2563eb;
+  --xy-attribution-background-color: transparent;
+}
+
+.react-flow__attribution {
+  display: none;
+}
+
+.react-flow__edge-textwrapper {
+  font-family: var(--font-geist-mono), monospace;
+}
+
+.react-flow__handle {
+  width: 8px;
+  height: 8px;
+  background: #ffffff;
+  border: 1px solid #94a3b8;
+}
+
+.react-flow__handle:hover {
+  background: #2563eb;
+}
+
+.react-flow__controls {
+  border-radius: 6px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  box-shadow: none;
+}
+
+.react-flow__controls-button {
+  background: #ffffff;
+  border-bottom: 1px solid var(--border);
+  color: #475569;
+  fill: #475569;
+}
+
+.react-flow__controls-button:hover {
+  background: #eef2f7;
+}
+
+.react-flow__minimap {
+  background: #f8fafc !important;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+@keyframes live-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.25;
+  }
+}
+
+@keyframes waw {
+  0%,
+  100% {
+    transform: scaleY(0.5);
+  }
+  25% {
+    transform: scaleY(1);
+  }
+  75% {
+    transform: scaleY(0.7);
+  }
+}
+
+.animate-waw {
+  animation: waw 0.9s ease-in-out infinite;
+}
+
+@keyframes bar {
+  0%,
+  100% {
+    transform: scaleY(0.35);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.animate-live {
+  animation: live-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(2px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-in {
+  animation: fade-in 180ms ease-out;
+}
+
+@keyframes float-3d {
+  0%,
+  100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-4px) rotate(1.5deg);
+  }
+}
+
+@keyframes float-3d-reverse {
+  0%,
+  100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  50% {
+    transform: translateY(3px) rotate(-1.5deg);
+  }
+}
+
+@keyframes wave-bar {
+  0%,
+  100% {
+    transform: scaleY(0.35);
+    opacity: 0.7;
+  }
+  50% {
+    transform: scaleY(1.1);
+    opacity: 1;
+  }
+}
+
+.animate-float-3d {
+  animation: float-3d 3.4s ease-in-out infinite;
+}
+
+.animate-float-3d-reverse {
+  animation: float-3d-reverse 4s ease-in-out infinite;
+}
+
+.animate-wave-bar {
+  animation: wave-bar 1.1s ease-in-out infinite;
+  transform-origin: bottom;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-float-3d,
+  .animate-float-3d-reverse,
+  .animate-wave-bar {
+    animation: none;
+  }
+}
+
+/* Tactile hover lift + zoom for interactive cards */
+.hover-lift-card {
+  transition:
+    transform 240ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 240ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    border-color 200ms ease,
+    background-color 200ms ease;
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .hover-lift-card:hover {
+    transform: translateY(-4px) scale(1.015);
+    box-shadow: 0 20px 42px -24px rgba(26, 25, 23, 0.22);
+  }
+}
+
+.hover-lift-card:active {
+  transform: translateY(-1px) scale(0.995);
+}
+
+/* Native CSS Scroll-Driven entry reveals & parallax depth layers */
+@media (prefers-reduced-motion: no-preference) {
+  @supports ((animation-timeline: view()) and (animation-range: entry)) {
+    @keyframes editorial-reveal {
+      entry 0% {
+        opacity: 0.25;
+        transform: translateY(22px) scale(0.975);
+      }
+      entry 40% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    @keyframes parallax-drift-up {
+      from {
+        transform: translateY(18px);
+      }
+      to {
+        transform: translateY(-18px);
+      }
+    }
+
+    @keyframes parallax-drift-down {
+      from {
+        transform: translateY(-12px);
+      }
+      to {
+        transform: translateY(12px);
+      }
+    }
+
+    .scroll-reveal {
+      animation: editorial-reveal linear both;
+      animation-timeline: view(block);
+      animation-range: entry 0% entry 40%;
+    }
+
+    .parallax-drift-up {
+      animation: parallax-drift-up linear both;
+      animation-timeline: view(block);
+      animation-range: cover 0% cover 100%;
+    }
+
+    .parallax-drift-down {
+      animation: parallax-drift-down linear both;
+      animation-timeline: view(block);
+      animation-range: cover 0% cover 100%;
+    }
+  }
+}
+
+/* Hero-only subtle architectural grid fading into warm paper */
+.hero-grid-bg {
+  background-image:
+    linear-gradient(to right, rgba(26, 25, 23, 0.11) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(26, 25, 23, 0.11) 1px, transparent 1px);
+  background-size: 32px 32px;
+  mask-image: radial-gradient(ellipse 92% 88% at 50% 45%, #000 50%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 92% 88% at 50% 45%, #000 50%, transparent 100%);
+}
+
+/* Lower sections: hidden grid revealed softly around the pointer on hover */
+.hover-grid-section {
+  position: relative;
+}
+
+.hover-grid-layer {
+  pointer-events: none;
+  position: absolute;
+  inset: 0 -2rem;
+  z-index: 0;
+  opacity: 0;
+  transition: opacity 220ms ease;
+  background-image:
+    linear-gradient(to right, rgba(26, 25, 23, 0.14) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(26, 25, 23, 0.14) 1px, transparent 1px);
+  background-size: 32px 32px;
+  mask-image: radial-gradient(320px circle at var(--gx, 50%) var(--gy, 50%), #000 0%, rgba(0, 0, 0, 0.8) 38%, transparent 75%);
+  -webkit-mask-image: radial-gradient(320px circle at var(--gx, 50%) var(--gy, 50%), #000 0%, rgba(0, 0, 0, 0.8) 38%, transparent 75%);
+}
+
+@media (hover: hover) {
+  .hover-grid-section:hover > .hover-grid-layer {
+    opacity: 1;
+  }
+}

@@ -328,7 +328,7 @@ function updateModalBalance(modal, walletData) {
   if (pillStrong) pillStrong.textContent = `$${walletData.total_credits}`;
 }
 
-function ensureModal(walletData, transactions, usdToInrRate = 85) {
+function ensureModal(walletData, transactions) {
   let modal = document.getElementById(MODAL_ID);
   if (!modal) {
     modal = document.createElement('div');
@@ -354,7 +354,6 @@ function ensureModal(walletData, transactions, usdToInrRate = 85) {
         </div>
         <input type="number" min="1" max="1000" step="1" value="10" class="cl-wallet-input" data-w-amount aria-label="Recharge amount in USD" placeholder="Amount in USD ($)" />
         <button type="button" class="cl-wallet-submit" data-w-submit>Recharge $10 via PayU</button>
-        <p class="cl-wallet-note" data-w-fx style="margin-top:6px;text-align:center"></p>
         <div class="cl-wallet-redeem">
           <input type="text" maxlength="40" class="cl-wallet-input" data-w-code aria-label="Redeem gift or promo code" placeholder="Gift / redeem code (e.g. CL-XXXX)" />
           <button type="button" data-w-redeem>Redeem</button>
@@ -380,14 +379,9 @@ function ensureModal(walletData, transactions, usdToInrRate = 85) {
     const okEl = modal.querySelector('[data-w-ok]');
     const presets = [...modal.querySelectorAll('[data-preset]')];
 
-    const fxEl = modal.querySelector('[data-w-fx]');
     const syncLabel = () => {
       const n = Math.max(1, Math.min(1000, Math.floor(Number(amountInput.value) || 0)));
       submitBtn.textContent = `Recharge $${n} via PayU`;
-      if (fxEl) {
-        const inr = (n * usdToInrRate).toFixed(2);
-        fxEl.textContent = `PayU checkout converts $${n} USD → ₹${inr} INR (₹${usdToInrRate}/USD)`;
-      }
     };
     syncLabel();
 
@@ -484,14 +478,12 @@ async function initWalletWidget() {
 
   let walletData = null;
   let transactions = [];
-  let usdToInrRate = 85;
   try {
     const res = await fetch('/api/wallet', { credentials: 'same-origin' });
     if (res.ok) {
       const data = await res.json();
       walletData = data.wallet;
       transactions = data.transactions || [];
-      if (data.usdToInrRate) usdToInrRate = Number(data.usdToInrRate);
     }
   } catch {
     return;
@@ -530,7 +522,7 @@ async function initWalletWidget() {
     <span class="cl-wallet-pill__badge" aria-hidden="true">+</span>
   `;
 
-  const modal = ensureModal(walletData, transactions, usdToInrRate);
+  const modal = ensureModal(walletData, transactions);
   btn.addEventListener('click', () => {
     modal.hidden = false;
   });

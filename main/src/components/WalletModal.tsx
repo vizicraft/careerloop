@@ -34,7 +34,6 @@ export function WalletModal({
   const [loaded, setLoaded] = React.useState(false);
   const [wallet, setWallet] = React.useState<WalletInfo | null>(null);
   const [txs, setTxs] = React.useState<WalletTx[]>([]);
-  const [fxRate, setFxRate] = React.useState(85);
   const [open, setOpen] = React.useState(false);
   const [amount, setAmount] = React.useState(10);
   const [submitting, setSubmitting] = React.useState(false);
@@ -55,12 +54,10 @@ export function WalletModal({
       const data = (await res.json()) as {
         wallet?: WalletInfo;
         transactions?: WalletTx[];
-        usdToInrRate?: number;
       };
       if (data.wallet) {
         setWallet(data.wallet);
         setTxs(data.transactions || []);
-        if (data.usdToInrRate) setFxRate(Number(data.usdToInrRate));
         onAuthResolved?.(true);
       }
     } catch {
@@ -172,8 +169,6 @@ export function WalletModal({
     );
   }
 
-  const inrPreview = (Math.max(1, amount || 0) * fxRate).toFixed(2);
-
   return (
     <>
       <button
@@ -281,9 +276,6 @@ export function WalletModal({
                 >
                   {submitting ? "Redirecting to PayU..." : `Recharge $${amount} via PayU`}
                 </button>
-                <p className="cl-wallet-note" style={{ marginTop: 6, textAlign: "center" }}>
-                  PayU checkout converts ${amount} USD → ₹{inrPreview} INR (₹{fxRate}/USD)
-                </p>
                 <div className="cl-wallet-redeem">
                   <input
                     type="text"

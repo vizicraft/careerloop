@@ -274,7 +274,7 @@ export function WalletModal({
                   disabled={submitting}
                   onClick={() => void handlePayu()}
                 >
-                  {submitting ? "Redirecting to PayU..." : `Recharge $${amount} via PayU`}
+                  {submitting ? "Redirecting..." : `Recharge $${amount}`}
                 </button>
                 <div className="cl-wallet-redeem">
                   <input

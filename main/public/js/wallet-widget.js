@@ -353,7 +353,7 @@ function ensureModal(walletData, transactions) {
           <button type="button" class="cl-wallet-preset" data-preset="50">$50</button>
         </div>
         <input type="number" min="1" max="1000" step="1" value="10" class="cl-wallet-input" data-w-amount aria-label="Recharge amount in USD" placeholder="Amount in USD ($)" />
-        <button type="button" class="cl-wallet-submit" data-w-submit>Recharge $10 via PayU</button>
+        <button type="button" class="cl-wallet-submit" data-w-submit>Recharge $10</button>
         <div class="cl-wallet-redeem">
           <input type="text" maxlength="40" class="cl-wallet-input" data-w-code aria-label="Redeem gift or promo code" placeholder="Gift / redeem code (e.g. CL-XXXX)" />
           <button type="button" data-w-redeem>Redeem</button>
@@ -381,7 +381,7 @@ function ensureModal(walletData, transactions) {
 
     const syncLabel = () => {
       const n = Math.max(1, Math.min(1000, Math.floor(Number(amountInput.value) || 0)));
-      submitBtn.textContent = `Recharge $${n} via PayU`;
+      submitBtn.textContent = `Recharge $${n}`;
     };
     syncLabel();
 
@@ -416,7 +416,7 @@ function ensureModal(walletData, transactions) {
         return;
       }
       submitBtn.disabled = true;
-      submitBtn.textContent = 'Redirecting to PayU...';
+      submitBtn.textContent = 'Redirecting...';
       try {
         await startPayuRecharge(credits);
       } catch (err) {

@@ -172,6 +172,13 @@ export function SetupForm({
   const start = async () => {
     setStarting(true);
     setWalletError(null);
+    if (
+      typeof document !== "undefined" &&
+      !document.fullscreenElement &&
+      document.documentElement.requestFullscreen
+    ) {
+      void document.documentElement.requestFullscreen().catch(() => {});
+    }
     try {
       const id = crypto.randomUUID();
       const consumeRes = await fetch("/api/wallet/consume", {
@@ -192,8 +199,14 @@ export function SetupForm({
           rechargeUrl?: string;
         };
         if (consumeRes.status === 402 || errData.code === "INSUFFICIENT_CREDITS") {
+          if (document.fullscreenElement) {
+            void document.exitFullscreen().catch(() => {});
+          }
           window.location.href = errData.rechargeUrl || walletState.rechargeUrl;
           return;
+        }
+        if (document.fullscreenElement) {
+          void document.exitFullscreen().catch(() => {});
         }
         setWalletError({
           message: errData.error || "Unable to verify wallet credits.",

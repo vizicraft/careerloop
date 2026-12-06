@@ -4,6 +4,7 @@ import "./globals.css";
 import "./motion.css";
 import { Toaster } from "@/components/ui/toast";
 import { IntegrationStarter } from "@/components/IntegrationStarter";
+import { AuthGate } from "@/components/AuthGate";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -39,7 +40,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         className="min-h-dvh bg-background text-foreground"
       >
         <IntegrationStarter />
-        {children}
+        <AuthGate>{children}</AuthGate>
         <Toaster />
       </body>
     </html>

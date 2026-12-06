@@ -260,11 +260,11 @@ export function HomeExperience() {
       {/* Header */}
       <header className="sticky top-0 z-30 border-b border-[#e5dfd3] bg-[#f7f5f0]/90 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-5 sm:px-8 lg:px-12">
-          <Link href="/" className="flex items-center gap-2.5">
-            <span className="flex h-7 w-7 items-center justify-center rounded-md bg-[#b84a27] font-mono text-[11px] font-semibold tracking-tight text-white">
+          <Link href="/" className="flex items-center gap-3">
+            <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#b84a27] font-mono text-[15px] font-semibold tracking-tight text-white">
               CL
             </span>
-            <span className="text-[15px] font-semibold tracking-tight text-[#1a1917]">
+            <span className="text-[19px] font-semibold tracking-tight text-[#1a1917]">
               CareerLoop
             </span>
           </Link>

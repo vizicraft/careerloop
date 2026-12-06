@@ -74,7 +74,7 @@ export function SetupForm({
     dailyFree: 0,
     paid: 0,
     loginUrl: "https://www.careerloop.co.in/login.html",
-    rechargeUrl: "https://www.careerloop.co.in/#wallet",
+    rechargeUrl: "https://www.careerloop.co.in/account.html#wallet",
   });
   const [walletError, setWalletError] = React.useState<{
     message: string;
@@ -101,7 +101,7 @@ export function SetupForm({
         dailyFree: data.wallet?.daily_free_credits ?? 0,
         paid: data.wallet?.paid_credits ?? 0,
         loginUrl: data.loginUrl || "https://www.careerloop.co.in/login.html",
-        rechargeUrl: data.rechargeUrl || "https://www.careerloop.co.in/#wallet",
+        rechargeUrl: data.rechargeUrl || "https://www.careerloop.co.in/account.html#wallet",
       });
     }
     void syncWallet();

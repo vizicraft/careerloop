@@ -66,7 +66,7 @@ export async function GET(req: Request) {
       wallet,
       usdToInrRate,
       transactions: transactions ?? [],
-      rechargeUrl: `${MAIN_APP_URL}/#wallet`,
+      rechargeUrl: `${MAIN_APP_URL}/account.html#wallet`,
     });
   } catch (err) {
     const message = err instanceof Error ? err.message : "Wallet lookup failed";

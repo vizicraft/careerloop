@@ -35,6 +35,7 @@ export default function AccountPage() {
     base64: string;
   } | null>(null);
   const [saving, setSaving] = React.useState(false);
+  const [editing, setEditing] = React.useState(false);
   const [msg, setMsg] = React.useState<{ type: "ok" | "error"; text: string } | null>(null);
 
   React.useEffect(() => {
@@ -126,6 +127,7 @@ export default function AccountPage() {
       }
       setProfile(data.profile);
       setResumeFile(null);
+      setEditing(false);
       setMsg({
         type: "ok",
         text: "Profile completed! You can now start AI & Peer Interview Prep.",
@@ -203,7 +205,61 @@ export default function AccountPage() {
             </div>
 
             <div className="form-card" style={{ maxWidth: 720 }}>
-              <form className="stack" onSubmit={(e) => void onSave(e)} noValidate>
+              {profile.profile_completed && !editing ? (
+                <div className="stack">
+                  <div>
+                    <div className="muted" style={{ fontSize: 13 }}>
+                      Name
+                    </div>
+                    <div>{profile.name}</div>
+                  </div>
+                  <div>
+                    <div className="muted" style={{ fontSize: 13 }}>
+                      Email
+                    </div>
+                    <div>{profile.email}</div>
+                  </div>
+                  {profile.resume_filename ? (
+                    <div>
+                      <div className="muted" style={{ fontSize: 13 }}>
+                        Resume
+                      </div>
+                      <a
+                        href="/api/profile/resume"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        {profile.resume_filename}
+                      </a>
+                    </div>
+                  ) : null}
+                  {msg ? <div className={`msg ${msg.type}`}>{msg.text}</div> : null}
+                  <div className="actions" style={{ marginTop: 8 }}>
+                    <Link className="btn primary" href="/jobs">
+                      Browse jobs
+                    </Link>
+                    <Link className="btn" href="/events">
+                      Browse events
+                    </Link>
+                    <button
+                      className="btn"
+                      type="button"
+                      onClick={() => {
+                        setMsg(null);
+                        setEditing(true);
+                      }}
+                    >
+                      Edit profile
+                    </button>
+                    {profile.role === "admin" ? (
+                      <Link className="btn" href="/admin">
+                        Admin
+                      </Link>
+                    ) : null}
+                  </div>
+                </div>
+              ) : (
+                <form className="stack" onSubmit={(e) => void onSave(e)} noValidate>
                 <div className="split">
                   <div className="field">
                     <label>Name</label>
@@ -328,6 +384,18 @@ export default function AccountPage() {
                   <button className="btn primary" type="submit" disabled={saving}>
                     {saving ? "Saving..." : "Save profile"}
                   </button>
+                  {editing ? (
+                    <button
+                      className="btn"
+                      type="button"
+                      onClick={() => {
+                        setMsg(null);
+                        setEditing(false);
+                      }}
+                    >
+                      Cancel
+                    </button>
+                  ) : null}
                   <Link className="btn" href="/jobs">
                     Browse jobs
                   </Link>
@@ -341,6 +409,7 @@ export default function AccountPage() {
                   ) : null}
                 </div>
               </form>
+              )}
             </div>
           </>
         )}

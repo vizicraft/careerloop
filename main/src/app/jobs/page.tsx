@@ -78,10 +78,15 @@ export default function JobsPage() {
       </div>
 
       <div className="container">
+        <div className="notice" style={{ marginTop: 0, marginBottom: 20 }}>
+          <strong>Personalized matching:</strong> When we find an appropriate match for you, you&apos;ll see the option here based on your resume and interview performance.
+        </div>
         {loading ? (
           <p className="muted">Loading opportunities...</p>
         ) : !items.length ? (
-          <div className="empty">No matching jobs or internships found right now.</div>
+          <div className="empty">
+            No matched jobs or internships yet — when we find an appropriate match based on your resume and interview performance, it will appear here.
+          </div>
         ) : (
           <div className="grid">
             {items.map((item) => (

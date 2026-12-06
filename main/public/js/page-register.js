@@ -1,4 +1,11 @@
-import { api, qs, setMsg } from '/js/app.js';
+import { api, qs, setMsg, getParam, getMe } from '/js/app.js';
+
+getMe().then((user) => {
+  if (user) {
+    const next = getParam('next');
+    location.replace(next && next.startsWith('/') ? next : '/account.html');
+  }
+});
 const form = qs('#register-form');
 const msg = qs('#msg');
 form.addEventListener('submit', async (e) => {
@@ -13,7 +20,8 @@ form.addEventListener('submit', async (e) => {
   btn.disabled = true; btn.textContent = 'Creating account...';
   try {
     await api('/api/auth/register', { method:'POST', body: JSON.stringify({ name, email, password }) });
-    location.href = '/jobs.html';
+    const next = getParam('next');
+    location.href = next && next.startsWith('/') ? next : '/account.html';
   } catch (err) {
     setMsg(msg, err.data?.issues?.[0]?.message || err.message || 'Could not create account.');
   } finally {

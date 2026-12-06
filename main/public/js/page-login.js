@@ -1,4 +1,11 @@
-import { api, qs, setMsg, getParam } from '/js/app.js';
+import { api, qs, setMsg, getParam, getMe } from '/js/app.js';
+
+getMe().then((user) => {
+  if (user) {
+    const next = getParam('next');
+    location.replace(next && next.startsWith('/') ? next : '/account.html');
+  }
+});
 const form = qs('#login-form');
 const msg = qs('#msg');
 form.addEventListener('submit', async (e) => {
@@ -12,7 +19,7 @@ form.addEventListener('submit', async (e) => {
   try {
     await api('/api/auth/login', { method:'POST', body: JSON.stringify({ email, password }) });
     const next = getParam('next');
-    location.href = next && next.startsWith('/') ? next : '/jobs.html';
+    location.href = next && next.startsWith('/') ? next : '/account.html';
   } catch (err) {
     setMsg(msg, err.message || 'Could not log in.');
   } finally {

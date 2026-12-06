@@ -502,12 +502,19 @@ async function initWalletWidget() {
   if (!walletData) {
     const loginPill = document.createElement('a');
     loginPill.className = 'cl-wallet-pill';
-    loginPill.href = `/login.html?next=${encodeURIComponent('/#wallet')}`;
+    loginPill.href = `/login.html?next=${encodeURIComponent('/account.html#wallet')}`;
     loginPill.dataset.clWalletBtn = '1';
     loginPill.innerHTML = '<span>Claim $10 now</span>';
     navContainer.prepend(loginPill);
     return;
   }
+
+  document.querySelectorAll('a.c-button[href="/register.html"]').forEach((el) => {
+    el.setAttribute('href', '/account.html');
+    el.querySelectorAll('.c-button__label').forEach((lbl) => {
+      lbl.textContent = 'Account';
+    });
+  });
 
   const btn = document.createElement('button');
   btn.type = 'button';

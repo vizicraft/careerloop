@@ -1,7 +1,23 @@
-// Top-right Wallet pill + PayU recharge modal ($1 = 1 credit, $10 daily free, 1 credit/interview)
+// Top-right Wallet pill + popup modal ($1 = 1 credit, $10 daily free, 1 credit/interview)
 
 const STYLE_ID = 'cl-wallet-widget-css';
 const MODAL_ID = 'cl-wallet-modal';
+
+function escapeHtml(s = '') {
+  return String(s)
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;');
+}
+
+function fmtShortDate(iso) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+}
 
 function injectStyles() {
   if (document.getElementById(STYLE_ID)) return;
@@ -20,6 +36,7 @@ function injectStyles() {
       font: 500 13px/1 'Inter Tight', system-ui, sans-serif;
       cursor: pointer;
       white-space: nowrap;
+      text-decoration: none;
       transition: transform .15s ease, background .15s ease;
     }
     .cl-wallet-pill:hover {
@@ -51,7 +68,9 @@ function injectStyles() {
     }
     .cl-wallet-card {
       width: 100%;
-      max-width: 440px;
+      max-width: 460px;
+      max-height: 90dvh;
+      overflow-y: auto;
       background: #fff;
       color: #163248;
       border-radius: 18px;
@@ -103,6 +122,12 @@ function injectStyles() {
       font-size: 18px;
       font-weight: 500;
     }
+    .cl-wallet-stat small {
+      display: block;
+      font-size: 11px;
+      color: rgba(22, 50, 72, 0.62);
+      margin-top: 2px;
+    }
     .cl-wallet-presets {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
@@ -129,6 +154,8 @@ function injectStyles() {
       padding: 11px 12px;
       border-radius: 10px;
       border: 1px solid rgba(22, 50, 72, 0.2);
+      background: #fff;
+      color: #163248;
       font: 400 14px/1.2 'Inter Tight', system-ui, sans-serif;
       margin-bottom: 12px;
     }
@@ -187,6 +214,54 @@ function injectStyles() {
       border-color: #0e7a90;
       color: #0e7a90;
     }
+    .cl-wallet-history {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(22, 50, 72, 0.1);
+    }
+    .cl-wallet-history__title {
+      font-size: 12px;
+      font-weight: 500;
+      color: rgba(22, 50, 72, 0.72);
+      margin: 0 0 8px;
+    }
+    .cl-wallet-history__list {
+      max-height: 140px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .cl-wallet-tx {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      background: #f7fafc;
+      border: 1px solid rgba(22, 50, 72, 0.08);
+    }
+    .cl-wallet-cta {
+      display: block;
+      text-align: center;
+      margin-top: 12px;
+      padding: 10px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(22, 50, 72, 0.2);
+      color: #163248;
+      text-decoration: none;
+      font: 500 13px/1 'Inter Tight', system-ui, sans-serif;
+    }
+    .cl-wallet-cta:hover {
+      border-color: #0e7a90;
+      color: #0e7a90;
+    }
+    .cl-wallet-mobile-only { display: none; }
+    @media (max-width: 767px) {
+      .cl-wallet-cta { display: none; }
+      .cl-wallet-mobile-only { display: block; margin-top: 10px; font-size: 12px; color: rgba(22, 50, 72, 0.72); text-align: center; }
+    }
     @media (max-width: 640px) {
       .cl-wallet-pill { padding: 7px 11px; font-size: 12px; gap: 6px; }
       .cl-wallet-card { padding: 18px; max-width: calc(100vw - 24px); }
@@ -229,7 +304,34 @@ export async function startPayuRecharge(credits) {
   submitPayuForm(data.actionUrl, data.fields);
 }
 
-function ensureModal(walletData) {
+function renderTransactions(modal, transactions) {
+  const listEl = modal.querySelector('[data-w-txs]');
+  if (!listEl) return;
+  if (!transactions || !transactions.length) {
+    listEl.innerHTML = '<p class="cl-wallet-note" style="margin:0">No transactions yet.</p>';
+    return;
+  }
+  listEl.innerHTML = transactions
+    .slice(0, 8)
+    .map((t) => {
+      const sign = t.amount > 0 ? `+$${t.amount}` : `-$${Math.abs(t.amount)}`;
+      return `<div class="cl-wallet-tx"><span>${escapeHtml(t.type)} · ${escapeHtml(t.status)}</span><span><strong>${sign}</strong> (${escapeHtml(fmtShortDate(t.created_at))})</span></div>`;
+    })
+    .join('');
+}
+
+function updateModalBalance(modal, walletData) {
+  modal.querySelector('[data-w-total]').textContent = `$${walletData.total_credits}`;
+  modal.querySelector('[data-w-total-cr]').textContent = `${walletData.total_credits} cr`;
+  modal.querySelector('[data-w-daily]').textContent = `$${walletData.daily_free_credits}`;
+  modal.querySelector('[data-w-daily-cr]').textContent = `${walletData.daily_free_credits} cr`;
+  modal.querySelector('[data-w-paid]').textContent = `$${walletData.paid_credits}`;
+  modal.querySelector('[data-w-paid-cr]').textContent = `${walletData.paid_credits} cr`;
+  const pillStrong = document.querySelector('[data-cl-wallet-btn] strong');
+  if (pillStrong) pillStrong.textContent = `$${walletData.total_credits}`;
+}
+
+function ensureModal(walletData, transactions) {
   let modal = document.getElementById(MODAL_ID);
   if (!modal) {
     modal = document.createElement('div');
@@ -243,9 +345,9 @@ function ensureModal(walletData) {
           <button type="button" class="cl-wallet-card__close" data-wallet-close aria-label="Close">×</button>
         </div>
         <div class="cl-wallet-stats">
-          <div class="cl-wallet-stat"><span>Total</span><strong data-w-total>0 cr</strong></div>
-          <div class="cl-wallet-stat"><span>Daily Free</span><strong data-w-daily>0 cr</strong></div>
-          <div class="cl-wallet-stat"><span>Paid</span><strong data-w-paid>0 cr</strong></div>
+          <div class="cl-wallet-stat"><span>Total</span><strong data-w-total>$0</strong><small data-w-total-cr>0 cr</small></div>
+          <div class="cl-wallet-stat"><span>Daily Free</span><strong data-w-daily>$0</strong><small data-w-daily-cr>0 cr</small></div>
+          <div class="cl-wallet-stat"><span>Paid</span><strong data-w-paid>$0</strong><small data-w-paid-cr>0 cr</small></div>
         </div>
         <div class="cl-wallet-presets">
           <button type="button" class="cl-wallet-preset" data-preset="5">$5 · 5 cr</button>
@@ -261,7 +363,13 @@ function ensureModal(walletData) {
         </div>
         <p class="cl-wallet-err" data-w-err hidden></p>
         <p class="cl-wallet-ok" data-w-ok hidden></p>
-        <p class="cl-wallet-note">$1 = 1 credit. You receive 10 free credits ($10) daily (resets daily). Each AI or peer interview uses 1 credit. <a href="/account.html#wallet">View history</a></p>
+        <a class="cl-wallet-cta" href="/interview.html" target="_blank" rel="noopener noreferrer">Start Interview ($1 · 1 credit)</a>
+        <p class="cl-wallet-mobile-only">Switch to a desktop browser to launch Interview Prep.</p>
+        <div class="cl-wallet-history">
+          <p class="cl-wallet-history__title">Recent wallet activity</p>
+          <div class="cl-wallet-history__list" data-w-txs></div>
+        </div>
+        <p class="cl-wallet-note">$1 = 1 credit. You receive $10 (10 credits) free daily (resets daily). Each interview uses $1 (1 credit).</p>
       </div>
     `;
     document.body.appendChild(modal);
@@ -342,14 +450,10 @@ function ensureModal(walletData) {
         const data = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(data.error || 'Could not redeem code.');
         codeInput.value = '';
-        if (data.wallet) {
-          modal.querySelector('[data-w-total]').textContent = `${data.wallet.total_credits} cr`;
-          modal.querySelector('[data-w-daily]').textContent = `${data.wallet.daily_free_credits} cr`;
-          modal.querySelector('[data-w-paid]').textContent = `${data.wallet.paid_credits} cr`;
-          const pillStrong = document.querySelector('[data-cl-wallet-btn] strong');
-          if (pillStrong) pillStrong.textContent = `${data.wallet.total_credits} cr`;
-        }
-        okEl.textContent = `Redeemed +${data.creditsAdded} credits!`;
+        if (data.wallet) updateModalBalance(modal, data.wallet);
+        const refreshed = await fetch('/api/wallet', { credentials: 'same-origin' }).then((r) => r.ok ? r.json() : null).catch(() => null);
+        if (refreshed?.transactions) renderTransactions(modal, refreshed.transactions);
+        okEl.textContent = `Redeemed +$${data.creditsAdded} (${data.creditsAdded} credits)!`;
         okEl.hidden = false;
       } catch (err) {
         errEl.textContent = err.message || 'Could not redeem code.';
@@ -361,9 +465,8 @@ function ensureModal(walletData) {
     });
   }
 
-  modal.querySelector('[data-w-total]').textContent = `${walletData.total_credits} cr`;
-  modal.querySelector('[data-w-daily]').textContent = `${walletData.daily_free_credits} cr`;
-  modal.querySelector('[data-w-paid]').textContent = `${walletData.paid_credits} cr`;
+  updateModalBalance(modal, walletData);
+  renderTransactions(modal, transactions);
   return modal;
 }
 
@@ -376,11 +479,13 @@ async function initWalletWidget() {
   injectStyles();
 
   let walletData = null;
+  let transactions = [];
   try {
     const res = await fetch('/api/wallet', { credentials: 'same-origin' });
     if (res.ok) {
       const data = await res.json();
       walletData = data.wallet;
+      transactions = data.transactions || [];
     }
   } catch {
     return;
@@ -391,7 +496,7 @@ async function initWalletWidget() {
   if (!walletData) {
     const loginPill = document.createElement('a');
     loginPill.className = 'cl-wallet-pill';
-    loginPill.href = `/login.html?next=${encodeURIComponent('/account.html#wallet')}`;
+    loginPill.href = `/login.html?next=${encodeURIComponent('/#wallet')}`;
     loginPill.dataset.clWalletBtn = '1';
     loginPill.innerHTML = '<span>Claim $10 now</span>';
     navContainer.prepend(loginPill);
@@ -402,22 +507,37 @@ async function initWalletWidget() {
   btn.type = 'button';
   btn.className = 'cl-wallet-pill';
   btn.dataset.clWalletBtn = '1';
-  btn.title = `$${walletData.total_credits} total (${walletData.daily_free_credits} daily free + ${walletData.paid_credits} paid)`;
+  btn.title = `$${walletData.total_credits} (${walletData.total_credits} credits)`;
   btn.innerHTML = `
     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
       <path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/>
       <path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/>
     </svg>
-    <span>Wallet · <strong>${walletData.total_credits} cr</strong></span>
+    <span>Wallet · <strong>$${walletData.total_credits}</strong></span>
     <span class="cl-wallet-pill__badge" aria-hidden="true">+</span>
   `;
 
-  const modal = ensureModal(walletData);
+  const modal = ensureModal(walletData, transactions);
   btn.addEventListener('click', () => {
     modal.hidden = false;
   });
 
   navContainer.prepend(btn);
+
+  const params = new URLSearchParams(location.search);
+  const walletStatus = params.get('wallet');
+  if (walletStatus || location.hash === '#wallet') {
+    modal.hidden = false;
+    const errEl = modal.querySelector('[data-w-err]');
+    const okEl = modal.querySelector('[data-w-ok]');
+    if (walletStatus === 'success') {
+      okEl.textContent = `Recharge successful! Added $${params.get('credits') || ''} to your wallet.`;
+      okEl.hidden = false;
+    } else if (walletStatus) {
+      errEl.textContent = 'Payment was not completed or could not be verified.';
+      errEl.hidden = false;
+    }
+  }
 }
 
 if (document.readyState === 'loading') {

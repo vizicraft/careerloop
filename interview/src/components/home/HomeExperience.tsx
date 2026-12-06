@@ -36,6 +36,7 @@ import {
 import { QuestionBrandMark } from "@/components/ui/QuestionBrandMark";
 import { formatClock, formatProblemCount } from "@/lib/utils";
 import { CompanyLogo } from "@/components/ui/CompanyLogo";
+import { WalletPopupButton } from "@/components/WalletPopupButton";
 
 const FEATURED_IDS = [
   "dsa-linked-list-cycle",
@@ -288,6 +289,7 @@ export function HomeExperience() {
             >
               Peer room
             </Link>
+            <WalletPopupButton />
             <Link
               href="/new?mode=ai"
               className="ml-1 inline-flex items-center gap-1.5 rounded-lg bg-[#b84a27] px-3.5 py-2 text-[13px] font-medium text-white transition-colors duration-150 hover:bg-[#9f3d1e] active:scale-[0.98]"

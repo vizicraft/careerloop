@@ -1,12 +1,38 @@
 import { NextResponse } from "next/server";
 import {
   ensureWallet,
+  getSupabaseAdmin,
   getUserFromRequest,
   MAIN_APP_URL,
   SESSION_COOKIE_NAME,
   signSessionToken,
   verifySessionToken,
 } from "@/lib/server/wallet";
+
+let cachedFx = { rate: Number(process.env.USD_TO_INR_RATE || 85), fetchedAt: 0 };
+
+async function getUsdToInrRate(): Promise<number> {
+  const now = Date.now();
+  if (cachedFx.fetchedAt && now - cachedFx.fetchedAt < 60 * 60 * 1000) {
+    return cachedFx.rate;
+  }
+  try {
+    const resp = await fetch("https://open.er-api.com/v6/latest/USD", {
+      signal: AbortSignal.timeout(3000),
+    });
+    if (resp.ok) {
+      const data = (await resp.json()) as { rates?: { INR?: number } };
+      const live = Number(data?.rates?.INR);
+      if (Number.isFinite(live) && live > 50 && live < 200) {
+        cachedFx = { rate: Number(live.toFixed(2)), fetchedAt: now };
+        return cachedFx.rate;
+      }
+    }
+  } catch {
+    /* fallback */
+  }
+  return cachedFx.rate;
+}
 
 export async function GET(req: Request) {
   const user = getUserFromRequest(req);
@@ -20,12 +46,27 @@ export async function GET(req: Request) {
   }
 
   try {
-    const wallet = await ensureWallet(user.sub);
+    const [wallet, usdToInrRate] = await Promise.all([
+      ensureWallet(user.sub),
+      getUsdToInrRate(),
+    ]);
+    const sb = getSupabaseAdmin();
+    const { data: transactions } = sb
+      ? await sb
+          .from("wallet_transactions")
+          .select("id, type, amount, bucket, status, created_at")
+          .eq("user_id", user.sub)
+          .order("created_at", { ascending: false })
+          .limit(8)
+      : { data: [] };
+
     return NextResponse.json({
       authenticated: true,
       user: { id: user.sub, email: user.email ?? null },
       wallet,
-      rechargeUrl: `${MAIN_APP_URL}/account.html#wallet`,
+      usdToInrRate,
+      transactions: transactions ?? [],
+      rechargeUrl: `${MAIN_APP_URL}/#wallet`,
     });
   } catch (err) {
     const message = err instanceof Error ? err.message : "Wallet lookup failed";

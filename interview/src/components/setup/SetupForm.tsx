@@ -15,6 +15,7 @@ import {
   Users,
 } from "lucide-react";
 import { PracticeModal } from "@/components/practice/PracticeModal";
+import { WalletPopupButton } from "@/components/WalletPopupButton";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
 import { saveSession } from "@/lib/db";
@@ -548,20 +549,18 @@ export function SetupForm({
                 <span className="text-slate-500"> · Sign in required</span>
               ) : null}
             </span>
-            <a
-              href={
-                walletState.loaded && !walletState.authenticated
-                  ? walletState.loginUrl
-                  : walletState.rechargeUrl
-              }
-              target="_blank"
-              rel="noopener noreferrer"
-              className="font-semibold text-blue-600 hover:underline"
-            >
-              {walletState.loaded && !walletState.authenticated
-                ? "Sign in"
-                : "Recharge"}
-            </a>
+            {walletState.loaded && !walletState.authenticated ? (
+              <a
+                href={walletState.loginUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-semibold text-blue-600 hover:underline"
+              >
+                Sign in
+              </a>
+            ) : (
+              <WalletPopupButton />
+            )}
           </div>
 
           {walletError ? (

@@ -31,7 +31,7 @@
       <h1>Create your account</h1>
       <p class="lead">Save jobs and events, and keep your next move organized in one place.</p>
       <div class="form-card">
-        <form id="register-form" class="stack" novalidate>
+        <form id="register-form" method="post" class="stack" novalidate>
           <div class="field">
             <label for="name">Full name</label>
             <input id="name" name="name" type="text" autocomplete="name" maxlength="80" required />
@@ -53,29 +53,6 @@
     </div>
   </main>
   <footer class="footer"><div class="footer-inner"><span>© 2026 CareerLoop</span><span><a href="/">Home</a> · <a href="/jobs.html">Jobs</a> · <a href="/events.html">Events</a></span></div></footer>
-  <script type="module">
-    import { api, qs, setMsg } from '/js/app.js';
-    const form = qs('#register-form');
-    const msg = qs('#msg');
-    form.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      setMsg(msg, '');
-      const name = qs('#name').value.trim();
-      const email = qs('#email').value.trim();
-      const password = qs('#password').value;
-      if (!name || !email || !password) return setMsg(msg, 'Please fill in all fields.');
-      if (password.length < 8) return setMsg(msg, 'Password must be at least 8 characters.');
-      const btn = form.querySelector('button[type="submit"]');
-      btn.disabled = true; btn.textContent = 'Creating account...';
-      try {
-        await api('/api/auth/register', { method:'POST', body: JSON.stringify({ name, email, password }) });
-        location.href = '/jobs.html';
-      } catch (err) {
-        setMsg(msg, err.data?.issues?.[0]?.message || err.message || 'Could not create account.');
-      } finally {
-        btn.disabled = false; btn.textContent = 'Create account';
-      }
-    });
-  </script>
+  <script type="module" src="/js/page-register.js"></script>
 </body>
 </html>

@@ -1,0 +1,3 @@
+{
+  "/api/wallet/recharge/payu/route": "app/api/wallet/recharge/payu/route.js"
+}

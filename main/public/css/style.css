@@ -1668,7 +1668,9 @@ html:not(.js) .p-cta__title span { transform: none; }
 @media (max-width: 767px) {
   .p-home-mv .p-home-mv__title.p-home-mv__title { font-size: calc(100vw * 3.8 / 37.5); }
   .p-home-mv .p-home-mv__title .u-space.u-space { min-width: calc(100vw * 2 / 37.5); }
+  a[href="/interview"],
   a[href="/interview.html"],
+  .c-panel:has(a[href="/interview"]),
   .c-panel:has(a[href="/interview.html"]) { display: none !important; }
   .l-header__inner { padding-inline: 14px; gap: 8px; }
   .l-nav__actions { gap: 8px; flex-wrap: nowrap; }

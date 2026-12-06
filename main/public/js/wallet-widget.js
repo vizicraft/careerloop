@@ -361,7 +361,7 @@ function ensureModal(walletData, transactions, usdToInrRate = 85) {
         </div>
         <p class="cl-wallet-err" data-w-err hidden></p>
         <p class="cl-wallet-ok" data-w-ok hidden></p>
-        <a class="cl-wallet-cta" href="/interview.html" target="_blank" rel="noopener noreferrer">Start Interview ($1)</a>
+        <a class="cl-wallet-cta" href="/interview" target="_blank" rel="noopener noreferrer">Start Interview ($1)</a>
         <p class="cl-wallet-mobile-only">Switch to a desktop browser to launch Interview Prep.</p>
         <div class="cl-wallet-history">
           <p class="cl-wallet-history__title">Recent wallet activity</p>
@@ -502,15 +502,15 @@ async function initWalletWidget() {
   if (!walletData) {
     const loginPill = document.createElement('a');
     loginPill.className = 'cl-wallet-pill';
-    loginPill.href = `/login.html?next=${encodeURIComponent('/account.html#wallet')}`;
+    loginPill.href = `/login?next=${encodeURIComponent('/account#wallet')}`;
     loginPill.dataset.clWalletBtn = '1';
     loginPill.innerHTML = '<span>Claim $10 now</span>';
     navContainer.prepend(loginPill);
     return;
   }
 
-  document.querySelectorAll('a.c-button[href="/register.html"]').forEach((el) => {
-    el.setAttribute('href', '/account.html');
+  document.querySelectorAll('a.c-button[href="/register"], a.c-button[href="/register.html"]').forEach((el) => {
+    el.setAttribute('href', '/account');
     el.querySelectorAll('.c-button__label').forEach((lbl) => {
       lbl.textContent = 'Account';
     });

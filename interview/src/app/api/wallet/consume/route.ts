@@ -12,7 +12,7 @@ export async function POST(req: Request) {
       {
         error: "Please sign in to CareerLoop to start an interview (1 credit per interview).",
         code: "UNAUTHENTICATED",
-        loginUrl: `${MAIN_APP_URL}/login.html`,
+        loginUrl: `${MAIN_APP_URL}/login`,
       },
       { status: 401 },
     );
@@ -33,7 +33,7 @@ export async function POST(req: Request) {
           error: "You have 0 credits remaining. Recharge your wallet ($1 = 1 credit) to start another interview.",
           code: "INSUFFICIENT_CREDITS",
           wallet: result,
-          rechargeUrl: `${MAIN_APP_URL}/account.html#wallet`,
+          rechargeUrl: `${MAIN_APP_URL}/account#wallet`,
         },
         { status: 402 },
       );

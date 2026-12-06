@@ -11,7 +11,7 @@ export async function POST(req: Request) {
     return NextResponse.json(
       {
         error: "Authentication required",
-        loginUrl: `${MAIN_APP_URL}/login.html?next=/interview.html`,
+        loginUrl: `${MAIN_APP_URL}/login?next=/interview`,
       },
       { status: 401 },
     );

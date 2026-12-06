@@ -147,7 +147,7 @@ export function requireAuthResponse(req: Request): Response | null {
     {
       error: "Authentication required",
       code: "UNAUTHENTICATED",
-      loginUrl: `${MAIN_APP_URL}/login.html?next=/interview.html`,
+      loginUrl: `${MAIN_APP_URL}/login?next=/interview`,
     },
     { status: 401 },
   );

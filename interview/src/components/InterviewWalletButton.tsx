@@ -11,7 +11,7 @@ interface WalletState {
 export function InterviewWalletButton() {
   const [open, setOpen] = React.useState(false);
   const [wallet, setWallet] = React.useState<WalletState | null>(null);
-  const [rechargeUrl, setRechargeUrl] = React.useState("https://www.careerloop.co.in/account.html#wallet");
+  const [rechargeUrl, setRechargeUrl] = React.useState("https://www.careerloop.co.in/account#wallet");
 
   React.useEffect(() => {
     let cancelled = false;

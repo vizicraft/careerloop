@@ -18,7 +18,7 @@ function isMobileViewportOrUA(): boolean {
 export function AuthGate({ children }: { children: React.ReactNode }) {
   const [state, setState] = React.useState<AuthGateState>({
     status: "checking",
-    loginUrl: "https://www.careerloop.co.in/login.html?next=/interview.html",
+    loginUrl: "https://www.careerloop.co.in/login?next=/interview",
   });
 
   React.useEffect(() => {
@@ -61,10 +61,10 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
         };
         if (cancelled) return;
 
-        const baseLogin = data.loginUrl || "https://www.careerloop.co.in/login.html";
+        const baseLogin = data.loginUrl || "https://www.careerloop.co.in/login";
         const targetLogin = baseLogin.includes("?")
           ? baseLogin
-          : `${baseLogin}?next=/interview.html`;
+          : `${baseLogin}?next=/interview`;
 
         if (res.ok && data.authenticated) {
           setState({ status: "authenticated", loginUrl: targetLogin });
@@ -77,7 +77,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
         }, 2000);
       } catch {
         if (cancelled) return;
-        const targetLogin = "https://www.careerloop.co.in/login.html?next=/interview.html";
+        const targetLogin = "https://www.careerloop.co.in/login?next=/interview";
         setState({ status: "unauthenticated", loginUrl: targetLogin });
         redirectTimer = window.setTimeout(() => {
           window.location.replace(targetLogin);

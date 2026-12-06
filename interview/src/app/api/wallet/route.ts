@@ -40,8 +40,8 @@ export async function GET(req: Request) {
     return NextResponse.json({
       authenticated: false,
       wallet: null,
-      loginUrl: `${MAIN_APP_URL}/login.html`,
-      rechargeUrl: `${MAIN_APP_URL}/account.html#wallet`,
+      loginUrl: `${MAIN_APP_URL}/login`,
+      rechargeUrl: `${MAIN_APP_URL}/account#wallet`,
     });
   }
 
@@ -66,7 +66,7 @@ export async function GET(req: Request) {
       wallet,
       usdToInrRate,
       transactions: transactions ?? [],
-      rechargeUrl: `${MAIN_APP_URL}/account.html#wallet`,
+      rechargeUrl: `${MAIN_APP_URL}/account#wallet`,
     });
   } catch (err) {
     const message = err instanceof Error ? err.message : "Wallet lookup failed";

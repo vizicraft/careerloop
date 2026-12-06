@@ -1,0 +1,2 @@
+/* Global base + shared app styles (mirrors public/css/app.css cleanly) */
+@import "../../public/css/app.css";

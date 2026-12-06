@@ -313,9 +313,9 @@ async function initWalletWidget() {
   if (!walletData) {
     const loginPill = document.createElement('a');
     loginPill.className = 'cl-wallet-pill';
-    loginPill.href = `/login.html?next=${encodeURIComponent(location.pathname + location.search)}`;
+    loginPill.href = `/login.html?next=${encodeURIComponent('/account.html#wallet')}`;
     loginPill.dataset.clWalletBtn = '1';
-    loginPill.innerHTML = '<span>Wallet · $10/day</span>';
+    loginPill.innerHTML = '<span>Claim $10 now</span>';
     navContainer.prepend(loginPill);
     return;
   }
@@ -325,7 +325,14 @@ async function initWalletWidget() {
   btn.className = 'cl-wallet-pill';
   btn.dataset.clWalletBtn = '1';
   btn.title = `$${walletData.total_credits} total (${walletData.daily_free_credits} daily free + ${walletData.paid_credits} paid)`;
-  btn.innerHTML = `<span>Wallet · <strong>${walletData.total_credits} cr</strong></span><span class="cl-wallet-pill__badge" aria-hidden="true">+</span>`;
+  btn.innerHTML = `
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/>
+      <path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/>
+    </svg>
+    <span>Wallet · <strong>${walletData.total_credits} cr</strong></span>
+    <span class="cl-wallet-pill__badge" aria-hidden="true">+</span>
+  `;
 
   const modal = ensureModal(walletData);
   btn.addEventListener('click', () => {

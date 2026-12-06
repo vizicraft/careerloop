@@ -157,6 +157,36 @@ function injectStyles() {
       font-size: 13px;
       color: #9e3434;
     }
+    .cl-wallet-ok {
+      margin-top: 10px;
+      font-size: 13px;
+      color: #286b44;
+    }
+    .cl-wallet-redeem {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(22, 50, 72, 0.1);
+    }
+    .cl-wallet-redeem input {
+      margin-bottom: 0;
+      text-transform: uppercase;
+    }
+    .cl-wallet-redeem button {
+      padding: 0 16px;
+      border-radius: 10px;
+      border: 1px solid rgba(22, 50, 72, 0.2);
+      background: #f2f7fa;
+      color: #163248;
+      font: 500 13px/1 'Inter Tight', system-ui, sans-serif;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .cl-wallet-redeem button:hover {
+      border-color: #0e7a90;
+      color: #0e7a90;
+    }
     @media (max-width: 640px) {
       .cl-wallet-pill { padding: 7px 11px; font-size: 12px; gap: 6px; }
       .cl-wallet-card { padding: 18px; max-width: calc(100vw - 24px); }
@@ -225,7 +255,12 @@ function ensureModal(walletData) {
         </div>
         <input type="number" min="1" max="1000" step="1" value="10" class="cl-wallet-input" data-w-amount aria-label="Recharge amount in USD" placeholder="Amount in USD ($1 = 1 credit)" />
         <button type="button" class="cl-wallet-submit" data-w-submit>Recharge $10 (10 credits) via PayU</button>
+        <div class="cl-wallet-redeem">
+          <input type="text" maxlength="40" class="cl-wallet-input" data-w-code aria-label="Redeem gift or promo code" placeholder="Gift / redeem code (e.g. CL-XXXX)" />
+          <button type="button" data-w-redeem>Redeem</button>
+        </div>
         <p class="cl-wallet-err" data-w-err hidden></p>
+        <p class="cl-wallet-ok" data-w-ok hidden></p>
         <p class="cl-wallet-note">$1 = 1 credit. You receive 10 free credits ($10) daily (resets daily). Each AI or peer interview uses 1 credit. <a href="/account.html#wallet">View history</a></p>
       </div>
     `;
@@ -233,7 +268,10 @@ function ensureModal(walletData) {
 
     const amountInput = modal.querySelector('[data-w-amount]');
     const submitBtn = modal.querySelector('[data-w-submit]');
+    const codeInput = modal.querySelector('[data-w-code]');
+    const redeemBtn = modal.querySelector('[data-w-redeem]');
     const errEl = modal.querySelector('[data-w-err]');
+    const okEl = modal.querySelector('[data-w-ok]');
     const presets = [...modal.querySelectorAll('[data-preset]')];
 
     const syncLabel = () => {
@@ -264,6 +302,7 @@ function ensureModal(walletData) {
 
     submitBtn.addEventListener('click', async () => {
       errEl.hidden = true;
+      okEl.hidden = true;
       const credits = Math.floor(Number(amountInput.value));
       if (!Number.isInteger(credits) || credits < 1 || credits > 1000) {
         errEl.textContent = 'Enter a whole dollar amount between $1 and $1000.';
@@ -279,6 +318,45 @@ function ensureModal(walletData) {
         errEl.hidden = false;
         submitBtn.disabled = false;
         syncLabel();
+      }
+    });
+
+    redeemBtn.addEventListener('click', async () => {
+      errEl.hidden = true;
+      okEl.hidden = true;
+      const code = String(codeInput.value || '').trim();
+      if (!code) {
+        errEl.textContent = 'Enter a gift or redeem code.';
+        errEl.hidden = false;
+        return;
+      }
+      redeemBtn.disabled = true;
+      redeemBtn.textContent = 'Redeeming...';
+      try {
+        const res = await fetch('/api/wallet/redeem', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'same-origin',
+          body: JSON.stringify({ code }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || 'Could not redeem code.');
+        codeInput.value = '';
+        if (data.wallet) {
+          modal.querySelector('[data-w-total]').textContent = `${data.wallet.total_credits} cr`;
+          modal.querySelector('[data-w-daily]').textContent = `${data.wallet.daily_free_credits} cr`;
+          modal.querySelector('[data-w-paid]').textContent = `${data.wallet.paid_credits} cr`;
+          const pillStrong = document.querySelector('[data-cl-wallet-btn] strong');
+          if (pillStrong) pillStrong.textContent = `${data.wallet.total_credits} cr`;
+        }
+        okEl.textContent = `Redeemed +${data.creditsAdded} credits!`;
+        okEl.hidden = false;
+      } catch (err) {
+        errEl.textContent = err.message || 'Could not redeem code.';
+        errEl.hidden = false;
+      } finally {
+        redeemBtn.disabled = false;
+        redeemBtn.textContent = 'Redeem';
       }
     });
   }

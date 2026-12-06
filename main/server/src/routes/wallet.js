@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import { Router } from 'express';
 import { getSupabase } from '../db/db.js';
-import { requireAuth } from '../middleware/auth.js';
+import { requireAuth, requireAdmin } from '../middleware/auth.js';
 import { config } from '../config.js';
 import { newId, signHandoffToken } from '../utils/auth.js';
 import { audit } from '../utils/audit.js';
@@ -211,5 +211,98 @@ walletRouter.post('/payu/callback', async (req, res) => {
   } catch (e) {
     console.error('[payu callback error]', e);
     return res.redirect(303, '/account.html?wallet=error');
+  }
+});
+
+walletRouter.post('/redeem', requireAuth, async (req, res, next) => {
+  try {
+    const code = String(req.body?.code || '').trim().toUpperCase();
+    if (!code || code.length < 3 || code.length > 40) {
+      return res.status(400).json({ error: 'Please enter a valid redeem code.' });
+    }
+
+    const sb = getSupabase();
+    const { data, error } = await sb.rpc('redeem_wallet_code', {
+      p_user_id: req.user.id,
+      p_code: code,
+    });
+    if (error) throw new Error(error.message);
+
+    const row = Array.isArray(data) ? data[0] : data;
+    if (!row?.ok) {
+      return res.status(400).json({ error: row?.error || 'Could not redeem code.' });
+    }
+
+    audit(req, 'wallet.redeem', { userId: req.user.id, code, credits: row.credits_added });
+    res.json({
+      ok: true,
+      creditsAdded: row.credits_added,
+      wallet: {
+        daily_free_credits: row.daily_free_credits,
+        paid_credits: row.paid_credits,
+        total_credits: row.total_credits,
+      },
+    });
+  } catch (e) {
+    next(e);
+  }
+});
+
+walletRouter.get('/admin/codes', requireAdmin, async (_req, res, next) => {
+  try {
+    const { data, error } = await getSupabase()
+      .from('redeem_codes')
+      .select('code, credits, max_uses, uses_count, expires_at, is_active, created_at')
+      .order('created_at', { ascending: false })
+      .limit(50);
+    if (error) throw new Error(error.message);
+    res.json({ codes: data || [] });
+  } catch (e) {
+    next(e);
+  }
+});
+
+walletRouter.post('/admin/codes', requireAdmin, async (req, res, next) => {
+  try {
+    const credits = Number(req.body?.credits);
+    const maxUses = Number(req.body?.maxUses ?? 1);
+    const customCode = String(req.body?.code || '')
+      .trim()
+      .toUpperCase()
+      .replace(/[^A-Z0-9_-]/g, '');
+    const expiresAt = req.body?.expiresAt ? String(req.body.expiresAt) : null;
+
+    if (!Number.isInteger(credits) || credits < 1 || credits > 10000) {
+      return res.status(400).json({ error: 'Credits must be an integer between 1 and 10000.' });
+    }
+    if (!Number.isInteger(maxUses) || maxUses < 1 || maxUses > 100000) {
+      return res.status(400).json({ error: 'maxUses must be an integer between 1 and 100000.' });
+    }
+
+    const code =
+      customCode && customCode.length >= 4
+        ? customCode.slice(0, 40)
+        : `CL-${crypto.randomBytes(3).toString('hex').toUpperCase()}-${crypto.randomBytes(2).toString('hex').toUpperCase()}`;
+
+    const { data, error } = await getSupabase()
+      .from('redeem_codes')
+      .insert({
+        code,
+        credits,
+        max_uses: maxUses,
+        expires_at: expiresAt,
+        created_by: req.user.id,
+      })
+      .select('code, credits, max_uses, uses_count, expires_at, is_active, created_at')
+      .single();
+    if (error) {
+      if (error.code === '23505') return res.status(409).json({ error: 'That code already exists.' });
+      throw new Error(error.message);
+    }
+
+    audit(req, 'wallet.admin.create_code', { code, credits, maxUses });
+    res.status(201).json({ code: data });
+  } catch (e) {
+    next(e);
   }
 });

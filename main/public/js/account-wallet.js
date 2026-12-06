@@ -41,6 +41,10 @@ async function loadAccountWallet() {
           <input id="acct-recharge-credits" type="number" min="1" max="1000" step="1" value="10" style="max-width:160px" aria-label="Credits to recharge" />
           <button id="acct-recharge-btn" type="button" class="btn primary">Recharge via PayU ($10 = 10 cr)</button>
         </div>
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+          <input id="acct-redeem-code" type="text" maxlength="40" style="max-width:220px;text-transform:uppercase" aria-label="Redeem gift or promo code" placeholder="Gift / redeem code" />
+          <button id="acct-redeem-btn" type="button" class="btn">Redeem code</button>
+        </div>
         <div id="acct-recharge-msg" class="msg" style="display:none"></div>
         <div>
           <div class="muted" style="font-size:13px;margin-bottom:6px">Recent wallet activity</div>
@@ -68,6 +72,8 @@ async function loadAccountWallet() {
 
     const input = document.getElementById('acct-recharge-credits');
     const btn = document.getElementById('acct-recharge-btn');
+    const redeemInput = document.getElementById('acct-redeem-code');
+    const redeemBtn = document.getElementById('acct-redeem-btn');
     const msg = document.getElementById('acct-recharge-msg');
     input.addEventListener('input', () => {
       const n = Math.max(1, Math.min(1000, Math.floor(Number(input.value) || 0)));
@@ -88,6 +94,31 @@ async function loadAccountWallet() {
         setMsg(msg, err.message || 'Could not start PayU recharge.', 'error');
         btn.disabled = false;
         btn.textContent = `Recharge via PayU ($${n} = ${n} cr)`;
+      }
+    });
+
+    redeemBtn.addEventListener('click', async () => {
+      setMsg(msg, '');
+      const code = String(redeemInput.value || '').trim();
+      if (!code) {
+        setMsg(msg, 'Enter a gift or redeem code.', 'error');
+        return;
+      }
+      redeemBtn.disabled = true;
+      redeemBtn.textContent = 'Redeeming...';
+      try {
+        const res = await api('/api/wallet/redeem', {
+          method: 'POST',
+          body: JSON.stringify({ code }),
+        });
+        setMsg(msg, `Redeemed +${res.creditsAdded} credits!`, 'ok');
+        redeemInput.value = '';
+        await loadAccountWallet();
+      } catch (err) {
+        setMsg(msg, err.message || 'Could not redeem code.', 'error');
+      } finally {
+        redeemBtn.disabled = false;
+        redeemBtn.textContent = 'Redeem code';
       }
     });
   } catch {

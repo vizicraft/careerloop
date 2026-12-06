@@ -36,7 +36,6 @@ import {
 import { QuestionBrandMark } from "@/components/ui/QuestionBrandMark";
 import { formatClock, formatProblemCount } from "@/lib/utils";
 import { CompanyLogo } from "@/components/ui/CompanyLogo";
-import { WalletPopupButton } from "@/components/WalletPopupButton";
 
 const FEATURED_IDS = [
   "dsa-linked-list-cycle",
@@ -197,6 +196,24 @@ export function HomeExperience() {
     [],
   );
 
+  const [walletBalance, setWalletBalance] = React.useState<number | null>(null);
+  const [walletUrl, setWalletUrl] = React.useState("https://www.careerloop.co.in/#wallet");
+
+  React.useEffect(() => {
+    let cancelled = false;
+    void fetch("/api/wallet", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: { authenticated?: boolean; wallet?: { total_credits: number } | null; rechargeUrl?: string } | null) => {
+        if (cancelled || !data?.authenticated || !data.wallet) return;
+        setWalletBalance(data.wallet.total_credits);
+        if (data.rechargeUrl) setWalletUrl(data.rechargeUrl);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   React.useEffect(() => {
     const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     if (reduced || autoMotionPaused) {
@@ -289,7 +306,17 @@ export function HomeExperience() {
             >
               Peer room
             </Link>
-            <WalletPopupButton />
+            {walletBalance !== null ? (
+              <a
+                href={walletUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                title="CareerLoop Wallet balance"
+                className="inline-flex items-center rounded-md border border-[#e5dfd3] bg-white px-2.5 py-1.5 text-[13px] font-semibold text-[#1a1917] transition-colors hover:border-[#b84a27]/40 hover:text-[#b84a27]"
+              >
+                ${walletBalance}
+              </a>
+            ) : null}
             <Link
               href="/new?mode=ai"
               className="ml-1 inline-flex items-center gap-1.5 rounded-lg bg-[#b84a27] px-3.5 py-2 text-[13px] font-medium text-white transition-colors duration-150 hover:bg-[#9f3d1e] active:scale-[0.98]"

@@ -15,7 +15,6 @@ import {
   Users,
 } from "lucide-react";
 import { PracticeModal } from "@/components/practice/PracticeModal";
-import { WalletPopupButton } from "@/components/WalletPopupButton";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
 import { saveSession } from "@/lib/db";
@@ -75,7 +74,7 @@ export function SetupForm({
     dailyFree: 0,
     paid: 0,
     loginUrl: "https://www.careerloop.co.in/login.html",
-    rechargeUrl: "https://www.careerloop.co.in/account.html#wallet",
+    rechargeUrl: "https://www.careerloop.co.in/#wallet",
   });
   const [walletError, setWalletError] = React.useState<{
     message: string;
@@ -102,7 +101,7 @@ export function SetupForm({
         dailyFree: data.wallet?.daily_free_credits ?? 0,
         paid: data.wallet?.paid_credits ?? 0,
         loginUrl: data.loginUrl || "https://www.careerloop.co.in/login.html",
-        rechargeUrl: data.rechargeUrl || "https://www.careerloop.co.in/account.html#wallet",
+        rechargeUrl: data.rechargeUrl || "https://www.careerloop.co.in/#wallet",
       });
     }
     void syncWallet();
@@ -192,6 +191,10 @@ export function SetupForm({
           loginUrl?: string;
           rechargeUrl?: string;
         };
+        if (consumeRes.status === 402 || errData.code === "INSUFFICIENT_CREDITS") {
+          window.location.href = errData.rechargeUrl || walletState.rechargeUrl;
+          return;
+        }
         setWalletError({
           message: errData.error || "Unable to verify wallet credits.",
           actionUrl:
@@ -549,18 +552,20 @@ export function SetupForm({
                 <span className="text-slate-500"> · Sign in required</span>
               ) : null}
             </span>
-            {walletState.loaded && !walletState.authenticated ? (
-              <a
-                href={walletState.loginUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="font-semibold text-blue-600 hover:underline"
-              >
-                Sign in
-              </a>
-            ) : (
-              <WalletPopupButton />
-            )}
+            <a
+              href={
+                walletState.loaded && !walletState.authenticated
+                  ? walletState.loginUrl
+                  : walletState.rechargeUrl
+              }
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-semibold text-blue-600 hover:underline"
+            >
+              {walletState.loaded && !walletState.authenticated
+                ? "Sign in"
+                : "Recharge"}
+            </a>
           </div>
 
           {walletError ? (

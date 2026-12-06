@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import * as React from "react";
+import { createPortal } from "react-dom";
 
 export interface WalletInfo {
   daily_free_credits: number;
@@ -206,138 +207,146 @@ export function WalletModal({
         </span>
       </button>
 
-      {open ? (
-        <div
-          className="cl-wallet-modal"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setOpen(false);
-          }}
-        >
-          <div className="cl-wallet-card" role="dialog" aria-modal="true" aria-labelledby="cl-wallet-title">
-            <div className="cl-wallet-card__head">
-              <h2 className="cl-wallet-card__title" id="cl-wallet-title">
-                CareerLoop Wallet
-              </h2>
-              <button
-                type="button"
-                className="cl-wallet-card__close"
-                onClick={() => setOpen(false)}
-                aria-label="Close"
+      {open && typeof document !== "undefined"
+        ? createPortal(
+            <div
+              className="cl-wallet-modal"
+              onClick={(e) => {
+                if (e.target === e.currentTarget) setOpen(false);
+              }}
+            >
+              <div
+                className="cl-wallet-card"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="cl-wallet-title"
               >
-                ×
-              </button>
-            </div>
-            <div className="cl-wallet-stats">
-              <div className="cl-wallet-stat">
-                <span>Total</span>
-                <strong>${wallet.total_credits}</strong>
-              </div>
-              <div className="cl-wallet-stat">
-                <span>Daily Free</span>
-                <strong>${wallet.daily_free_credits}</strong>
-              </div>
-              <div className="cl-wallet-stat">
-                <span>Paid</span>
-                <strong>${wallet.paid_credits}</strong>
-              </div>
-            </div>
-            <div className="cl-wallet-presets">
-              {PRESETS.map((p) => (
+                <div className="cl-wallet-card__head">
+                  <h2 className="cl-wallet-card__title" id="cl-wallet-title">
+                    CareerLoop Wallet
+                  </h2>
+                  <button
+                    type="button"
+                    className="cl-wallet-card__close"
+                    onClick={() => setOpen(false)}
+                    aria-label="Close"
+                  >
+                    ×
+                  </button>
+                </div>
+                <div className="cl-wallet-stats">
+                  <div className="cl-wallet-stat">
+                    <span>Total</span>
+                    <strong>${wallet.total_credits}</strong>
+                  </div>
+                  <div className="cl-wallet-stat">
+                    <span>Daily Free</span>
+                    <strong>${wallet.daily_free_credits}</strong>
+                  </div>
+                  <div className="cl-wallet-stat">
+                    <span>Paid</span>
+                    <strong>${wallet.paid_credits}</strong>
+                  </div>
+                </div>
+                <div className="cl-wallet-presets">
+                  {PRESETS.map((p) => (
+                    <button
+                      key={p}
+                      type="button"
+                      className={`cl-wallet-preset${amount === p ? " is-active" : ""}`}
+                      onClick={() => setAmount(p)}
+                    >
+                      ${p}
+                    </button>
+                  ))}
+                </div>
+                <input
+                  type="number"
+                  min={1}
+                  max={1000}
+                  step={1}
+                  value={amount}
+                  onChange={(e) =>
+                    setAmount(Math.max(1, Math.min(1000, Math.floor(Number(e.target.value) || 1))))
+                  }
+                  className="cl-wallet-input"
+                  aria-label="Recharge amount in USD"
+                  placeholder="Amount in USD ($)"
+                />
                 <button
-                  key={p}
                   type="button"
-                  className={`cl-wallet-preset${amount === p ? " is-active" : ""}`}
-                  onClick={() => setAmount(p)}
+                  className="cl-wallet-submit"
+                  disabled={submitting}
+                  onClick={() => void handlePayu()}
                 >
-                  ${p}
+                  {submitting ? "Redirecting to PayU..." : `Recharge $${amount} via PayU`}
                 </button>
-              ))}
-            </div>
-            <input
-              type="number"
-              min={1}
-              max={1000}
-              step={1}
-              value={amount}
-              onChange={(e) =>
-                setAmount(Math.max(1, Math.min(1000, Math.floor(Number(e.target.value) || 1))))
-              }
-              className="cl-wallet-input"
-              aria-label="Recharge amount in USD"
-              placeholder="Amount in USD ($)"
-            />
-            <button
-              type="button"
-              className="cl-wallet-submit"
-              disabled={submitting}
-              onClick={() => void handlePayu()}
-            >
-              {submitting ? "Redirecting to PayU..." : `Recharge $${amount} via PayU`}
-            </button>
-            <p className="cl-wallet-note" style={{ marginTop: 6, textAlign: "center" }}>
-              PayU checkout converts ${amount} USD → ₹{inrPreview} INR (₹{fxRate}/USD)
-            </p>
-            <div className="cl-wallet-redeem">
-              <input
-                type="text"
-                maxLength={40}
-                value={code}
-                onChange={(e) => setCode(e.target.value)}
-                className="cl-wallet-input"
-                aria-label="Redeem gift or promo code"
-                placeholder="Gift / redeem code (e.g. CL-XXXX)"
-              />
-              <button
-                type="button"
-                disabled={redeeming}
-                onClick={() => void handleRedeem()}
-              >
-                {redeeming ? "Redeeming..." : "Redeem"}
-              </button>
-            </div>
-            {errMsg ? <p className="cl-wallet-err">{errMsg}</p> : null}
-            {okMsg ? <p className="cl-wallet-ok">{okMsg}</p> : null}
-            <a
-              className="cl-wallet-cta"
-              href="/interview"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Start Interview ($1)
-            </a>
-            <p className="cl-wallet-mobile-only">
-              Switch to a desktop browser to launch Interview Prep.
-            </p>
-            <div className="cl-wallet-history">
-              <p className="cl-wallet-history__title">Recent wallet activity</p>
-              <div className="cl-wallet-history__list">
-                {txs.length ? (
-                  txs.slice(0, 8).map((t) => (
-                    <div key={t.id} className="cl-wallet-tx">
-                      <span>
-                        {t.type} · {t.status}
-                      </span>
-                      <span>
-                        <strong>
-                          {t.amount > 0 ? `+$${t.amount}` : `-$${Math.abs(t.amount)}`}
-                        </strong>{" "}
-                        ({fmtShortDate(t.created_at)})
-                      </span>
-                    </div>
-                  ))
-                ) : (
-                  <p className="cl-wallet-note" style={{ margin: 0 }}>
-                    No transactions yet.
-                  </p>
-                )}
+                <p className="cl-wallet-note" style={{ marginTop: 6, textAlign: "center" }}>
+                  PayU checkout converts ${amount} USD → ₹{inrPreview} INR (₹{fxRate}/USD)
+                </p>
+                <div className="cl-wallet-redeem">
+                  <input
+                    type="text"
+                    maxLength={40}
+                    value={code}
+                    onChange={(e) => setCode(e.target.value)}
+                    className="cl-wallet-input"
+                    aria-label="Redeem gift or promo code"
+                    placeholder="Gift / redeem code (e.g. CL-XXXX)"
+                  />
+                  <button
+                    type="button"
+                    disabled={redeeming}
+                    onClick={() => void handleRedeem()}
+                  >
+                    {redeeming ? "Redeeming..." : "Redeem"}
+                  </button>
+                </div>
+                {errMsg ? <p className="cl-wallet-err">{errMsg}</p> : null}
+                {okMsg ? <p className="cl-wallet-ok">{okMsg}</p> : null}
+                <a
+                  className="cl-wallet-cta"
+                  href="/interview"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Start Interview ($1)
+                </a>
+                <p className="cl-wallet-mobile-only">
+                  Switch to a desktop browser to launch Interview Prep.
+                </p>
+                <div className="cl-wallet-history">
+                  <p className="cl-wallet-history__title">Recent wallet activity</p>
+                  <div className="cl-wallet-history__list">
+                    {txs.length ? (
+                      txs.slice(0, 8).map((t) => (
+                        <div key={t.id} className="cl-wallet-tx">
+                          <span>
+                            {t.type} · {t.status}
+                          </span>
+                          <span>
+                            <strong>
+                              {t.amount > 0 ? `+$${t.amount}` : `-$${Math.abs(t.amount)}`}
+                            </strong>{" "}
+                            ({fmtShortDate(t.created_at)})
+                          </span>
+                        </div>
+                      ))
+                    ) : (
+                      <p className="cl-wallet-note" style={{ margin: 0 }}>
+                        No transactions yet.
+                      </p>
+                    )}
+                  </div>
+                </div>
+                <p className="cl-wallet-note">
+                  You receive $10 free daily (resets daily). Each interview uses $1.
+                </p>
               </div>
-            </div>
-            <p className="cl-wallet-note">
-              You receive $10 free daily (resets daily). Each interview uses $1.
-            </p>
-          </div>
-        </div>
-      ) : null}
+            </div>,
+            document.body,
+          )
+        : null}
     </>
   );
 }

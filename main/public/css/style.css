@@ -1676,6 +1676,25 @@ html:not(.js) .p-cta__title span { transform: none; }
   .l-nav__actions { gap: 8px; flex-wrap: nowrap; }
   .l-nav__actions .c-button { display: none; }
 }
+.c-interview-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 15px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #0e7a90 0%, #14a6c2 100%);
+  border: 1px solid rgba(154, 215, 227, 0.6);
+  color: #fff;
+  font: 500 13px/1 'Inter Tight', system-ui, sans-serif;
+  text-decoration: none;
+  white-space: nowrap;
+  box-shadow: 0 0 20px rgba(20, 166, 194, 0.36);
+  transition: transform .15s ease, box-shadow .15s ease;
+}
+.c-interview-cta:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 0 26px rgba(20, 166, 194, 0.55);
+}
 .c-mobile-interview-note { display: none; }
 @media (max-width: 767px) {
   .c-mobile-interview-note {

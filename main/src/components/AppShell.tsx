@@ -41,12 +41,12 @@ export function AppShell({
               Events
             </Link>
             <a
-              className="pill interview-desktop-only"
+              className="pill solid interview-desktop-only"
               href="/interview"
               target="_blank"
               rel="noopener noreferrer"
             >
-              Interview prep
+              Interview prep ↗
             </a>
             {loggedIn ? (
               <>

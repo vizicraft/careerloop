@@ -157,6 +157,14 @@ function injectStyles() {
       font-size: 13px;
       color: #9e3434;
     }
+    @media (max-width: 640px) {
+      .cl-wallet-pill { padding: 7px 11px; font-size: 12px; gap: 6px; }
+      .cl-wallet-card { padding: 18px; max-width: calc(100vw - 24px); }
+      .cl-wallet-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+      .cl-wallet-stat { padding: 8px; }
+      .cl-wallet-stat strong { font-size: 15px; }
+      .cl-wallet-presets { grid-template-columns: repeat(2, 1fr); }
+    }
   `;
   document.head.appendChild(style);
 }

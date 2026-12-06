@@ -1668,4 +1668,25 @@ html:not(.js) .p-cta__title span { transform: none; }
 @media (max-width: 767px) {
   .p-home-mv .p-home-mv__title.p-home-mv__title { font-size: calc(100vw * 3.8 / 37.5); }
   .p-home-mv .p-home-mv__title .u-space.u-space { min-width: calc(100vw * 2 / 37.5); }
+  a[href="/interview.html"],
+  .c-panel:has(a[href="/interview.html"]) { display: none !important; }
+  .l-header__inner { padding-inline: 14px; gap: 8px; }
+  .l-nav__actions { gap: 8px; flex-wrap: nowrap; }
+  .l-nav__actions .c-button { display: none; }
+}
+.c-mobile-interview-note { display: none; }
+@media (max-width: 767px) {
+  .c-mobile-interview-note {
+    display: block;
+    margin: 20px auto 0;
+    padding: 14px 18px;
+    max-width: 560px;
+    border-radius: 14px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: rgba(255, 255, 255, 0.05);
+    color: rgba(255, 255, 255, 0.86);
+    font-size: 14px;
+    line-height: 1.5;
+    text-align: center;
+  }
 }

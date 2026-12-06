@@ -76,3 +76,17 @@ input::placeholder,textarea::placeholder{color:rgba(22,50,72,.5)}
 .empty{border-color:var(--line);color:var(--muted)}
 .footer{border-color:var(--line);color:var(--muted)}
 .footer a{color:var(--text)}
+
+.interview-mobile-note{display:none;margin-top:8px;font-size:13px;color:var(--muted)}
+@media (max-width:767px){
+  a[href="/interview.html"],.interview-desktop-only{display:none!important}
+  .interview-mobile-note{display:block}
+  .nav{padding:14px 16px;gap:12px}
+  .nav-links{width:100%;gap:8px}
+  .pill{padding:8px 12px;font-size:13px}
+  .container{padding:28px 16px}
+  .hero-sm{padding:36px 0 8px}
+  .form-card,.card{padding:20px;border-radius:16px}
+  .field{min-width:0;width:100%}
+  .toolbar{flex-direction:column;align-items:stretch}
+}

@@ -34,8 +34,9 @@ async function loadAccountWallet() {
             <div style="font-size:28px;font-weight:500">${w.total_credits} credits <span class="muted" style="font-size:14px">($${w.total_credits})</span></div>
             <div class="muted" style="font-size:13px">${w.daily_free_credits} daily free ($10/day reset) · ${w.paid_credits} paid</div>
           </div>
-          <a class="btn primary" href="/interview.html" target="_blank" rel="noopener noreferrer">Start Interview (1 credit)</a>
+          <a class="btn primary interview-desktop-only" href="/interview.html" target="_blank" rel="noopener noreferrer">Start Interview (1 credit)</a>
         </div>
+        <p class="interview-mobile-note" style="margin:0">For Interview Prep, please switch to a desktop or laptop browser.</p>
         <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:6px">
           <input id="acct-recharge-credits" type="number" min="1" max="1000" step="1" value="10" style="max-width:160px" aria-label="Credits to recharge" />
           <button id="acct-recharge-btn" type="button" class="btn primary">Recharge via PayU ($10 = 10 cr)</button>

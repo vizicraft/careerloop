@@ -3,8 +3,16 @@
 import * as React from "react";
 
 interface AuthGateState {
-  status: "checking" | "authenticated" | "unauthenticated";
+  status: "checking" | "mobile_blocked" | "authenticated" | "unauthenticated";
   loginUrl: string;
+}
+
+function isMobileViewportOrUA(): boolean {
+  if (typeof window === "undefined") return false;
+  if (window.innerWidth < 768) return true;
+  return /Android|webOS|iPhone|iPod|BlackBerry|IEMobile|Opera Mini/i.test(
+    navigator.userAgent,
+  );
 }
 
 export function AuthGate({ children }: { children: React.ReactNode }) {
@@ -16,6 +24,18 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
   React.useEffect(() => {
     let cancelled = false;
     let redirectTimer: number | undefined;
+
+    if (isMobileViewportOrUA()) {
+      setState((prev) => ({ ...prev, status: "mobile_blocked" }));
+      return;
+    }
+
+    const onResize = () => {
+      if (isMobileViewportOrUA()) {
+        setState((prev) => ({ ...prev, status: "mobile_blocked" }));
+      }
+    };
+    window.addEventListener("resize", onResize);
 
     async function checkAuth() {
       try {
@@ -68,9 +88,37 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
     void checkAuth();
     return () => {
       cancelled = true;
+      window.removeEventListener("resize", onResize);
       if (redirectTimer !== undefined) window.clearTimeout(redirectTimer);
     };
   }, []);
+
+  if (state.status === "mobile_blocked") {
+    return (
+      <div className="flex min-h-dvh items-center justify-center bg-[#f7f5f0] px-6 text-[#1a1917]">
+        <div className="w-full max-w-md rounded-2xl border border-[#e5dfd3] bg-white p-7 shadow-sm">
+          <div className="mb-4 flex items-center gap-3">
+            <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#b84a27] font-mono text-[15px] font-semibold text-white">
+              CL
+            </span>
+            <span className="text-[19px] font-semibold tracking-tight">CareerLoop</span>
+          </div>
+          <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+            <strong>Switch to desktop:</strong> CareerLoop Interview Prep is not available on mobile.
+          </div>
+          <p className="mt-3 text-xs text-[#57534e]">
+            Please open <strong>interview.careerloop.co.in</strong> on a desktop or laptop browser to start an interview.
+          </p>
+          <a
+            href="https://www.careerloop.co.in"
+            className="mt-5 inline-flex w-full items-center justify-center rounded-lg bg-[#1a1917] px-4 py-2.5 text-sm font-medium text-white transition hover:bg-[#33312e]"
+          >
+            Back to CareerLoop
+          </a>
+        </div>
+      </div>
+    );
+  }
 
   if (state.status === "authenticated") {
     return <>{children}</>;

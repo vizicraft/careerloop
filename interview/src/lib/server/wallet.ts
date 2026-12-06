@@ -35,6 +35,44 @@ export function getSupabaseAdmin(): SupabaseClient | null {
   return adminClient;
 }
 
+function base64UrlEncode(buf: Buffer): string {
+  return buf
+    .toString("base64")
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/g, "");
+}
+
+export function signSessionToken(payload: {
+  sub: string;
+  email?: string;
+  role?: string;
+}): string {
+  const secret = process.env.JWT_SECRET;
+  if (!secret) throw new Error("JWT_SECRET is not configured");
+  const now = Math.floor(Date.now() / 1000);
+  const headerB64 = base64UrlEncode(
+    Buffer.from(JSON.stringify({ alg: "HS256", typ: "JWT" }), "utf8"),
+  );
+  const payloadB64 = base64UrlEncode(
+    Buffer.from(
+      JSON.stringify({
+        sub: payload.sub,
+        email: payload.email,
+        role: payload.role ?? "user",
+        iat: now,
+        exp: now + 7 * 24 * 60 * 60,
+      }),
+      "utf8",
+    ),
+  );
+  const sig = crypto
+    .createHmac("sha256", secret)
+    .update(`${headerB64}.${payloadB64}`)
+    .digest();
+  return `${headerB64}.${payloadB64}.${base64UrlEncode(sig)}`;
+}
+
 function base64UrlDecode(str: string): Buffer {
   const pad = str.length % 4 === 0 ? "" : "=".repeat(4 - (str.length % 4));
   return Buffer.from(str.replace(/-/g, "+").replace(/_/g, "/") + pad, "base64");
@@ -101,6 +139,18 @@ export function getUserFromRequest(req: Request): SessionPayload | null {
   const cookieToken = cookies[SESSION_COOKIE_NAME];
   if (!cookieToken) return null;
   return verifySessionToken(cookieToken);
+}
+
+export function requireAuthResponse(req: Request): Response | null {
+  if (getUserFromRequest(req)) return null;
+  return Response.json(
+    {
+      error: "Authentication required",
+      code: "UNAUTHENTICATED",
+      loginUrl: `${MAIN_APP_URL}/login.html?next=/interview.html`,
+    },
+    { status: 401 },
+  );
 }
 
 export async function ensureWallet(userId: string): Promise<WalletBalance | null> {

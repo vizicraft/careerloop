@@ -4,6 +4,7 @@ import {
   getUserFromRequest,
   MAIN_APP_URL,
   SESSION_COOKIE_NAME,
+  signSessionToken,
   verifySessionToken,
 } from "@/lib/server/wallet";
 
@@ -47,12 +48,21 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Invalid or expired token" }, { status: 401 });
   }
 
+  // Mint a full 7-day session JWT (never store the 5-minute handoff JWT in the cookie).
+  const sessionToken = signSessionToken({
+    sub: payload.sub,
+    email: payload.email,
+    role: payload.role,
+  });
+
+  const cookieDomain = process.env.COOKIE_DOMAIN || undefined;
   const res = NextResponse.json({ ok: true });
-  res.cookies.set(SESSION_COOKIE_NAME, token, {
+  res.cookies.set(SESSION_COOKIE_NAME, sessionToken, {
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
     path: "/",
+    ...(cookieDomain ? { domain: cookieDomain } : {}),
     maxAge: 7 * 24 * 60 * 60,
   });
   return res;

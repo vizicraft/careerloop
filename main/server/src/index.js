@@ -112,7 +112,7 @@ app.get(['/interview', '/interview.html'], (req, res) => {
     const token = signHandoffToken(req.user);
     return res.redirect(302, `${config.interviewUrl}/?token=${encodeURIComponent(token)}`);
   }
-  return res.redirect(302, `${config.interviewUrl}/`);
+  return res.redirect(302, '/login.html?next=/interview.html');
 });
 
 // Static files

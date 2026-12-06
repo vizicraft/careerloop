@@ -10,6 +10,7 @@ import {
   parseJsonResponse,
 } from "@/lib/server/genai";
 import type { InterviewerGuide } from "@/lib/interview/types";
+import { requireAuthResponse } from "@/lib/server/wallet";
 
 export const maxDuration = 45;
 
@@ -44,6 +45,8 @@ function fallback(scenarioId: string): SelectResult {
 }
 
 export async function POST(req: Request) {
+  const unauth = requireAuthResponse(req);
+  if (unauth) return unauth;
   let body: { exclude?: string } = {};
   try {
     body = (await req.json()) as { exclude?: string };

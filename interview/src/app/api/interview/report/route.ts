@@ -13,6 +13,7 @@ import {
 import { getScenario } from "@/lib/interview/scenarios";
 import { getQuestionById } from "@/lib/practice/questions";
 import { getLeetCodeQuestionBySlugAsync } from "@/lib/server/leetcodeBank";
+import { requireAuthResponse } from "@/lib/server/wallet";
 import type { DimensionScore, Report } from "@/lib/interview/types";
 
 
@@ -35,6 +36,8 @@ interface ReportBody {
 }
 
 export async function POST(req: Request) {
+  const unauth = requireAuthResponse(req);
+  if (unauth) return unauth;
   let body: ReportBody;
   try {
     body = (await req.json()) as ReportBody;

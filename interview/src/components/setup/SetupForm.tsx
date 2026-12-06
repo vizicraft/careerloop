@@ -85,19 +85,7 @@ export function SetupForm({
   React.useEffect(() => {
     let cancelled = false;
     async function syncWallet() {
-      const params = new URLSearchParams(window.location.search);
-      const token = params.get("token");
-      if (token) {
-        await fetch("/api/wallet", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ token }),
-        }).catch(() => {});
-        params.delete("token");
-        const nextUrl = `${window.location.pathname}${params.toString() ? `?${params.toString()}` : ""}${window.location.hash}`;
-        window.history.replaceState({}, "", nextUrl);
-      }
-      const res = await fetch("/api/wallet").catch(() => null);
+      const res = await fetch("/api/wallet", { cache: "no-store" }).catch(() => null);
       if (!res || !res.ok || cancelled) return;
       const data = (await res.json()) as {
         authenticated?: boolean;

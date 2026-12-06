@@ -15,6 +15,7 @@ import {
   getGenAI,
   parseJsonResponse,
 } from "@/lib/server/genai";
+import { requireAuthResponse } from "@/lib/server/wallet";
 
 
 interface EvaluateBody {
@@ -41,6 +42,8 @@ const PHASES = new Set<PhaseKey>([
 ]);
 
 export async function POST(req: Request) {
+  const unauth = requireAuthResponse(req);
+  if (unauth) return unauth;
   let body: EvaluateBody;
   try {
     body = (await req.json()) as EvaluateBody;

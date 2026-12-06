@@ -1,5 +1,9 @@
 
+import { requireAuthResponse } from "@/lib/server/wallet";
+
 export async function POST(req: Request) {
+  const unauth = requireAuthResponse(req);
+  if (unauth) return unauth;
   const apiKey = process.env.GROQ_API_KEY;
   if (!apiKey) {
     return Response.json(

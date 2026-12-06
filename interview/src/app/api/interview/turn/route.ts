@@ -6,6 +6,7 @@ import {
 } from "@/lib/interview/prompts";
 import { getScenario } from "@/lib/interview/scenarios";
 import { errorResponse } from "@/lib/server/genai";
+import { requireAuthResponse } from "@/lib/server/wallet";
 import { getQuestionById } from "@/lib/practice/questions";
 import { getLeetCodeQuestionBySlugAsync } from "@/lib/server/leetcodeBank";
 import { getTrack } from "@/lib/practice/types";
@@ -37,6 +38,8 @@ interface TurnBody {
 }
 
 export async function POST(req: Request) {
+  const unauth = requireAuthResponse(req);
+  if (unauth) return unauth;
   let body: TurnBody;
   try {
     body = (await req.json()) as TurnBody;

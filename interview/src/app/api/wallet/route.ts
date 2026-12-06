@@ -51,17 +51,26 @@ export async function GET(req: Request) {
       getUsdToInrRate(),
     ]);
     const sb = getSupabaseAdmin();
-    const { data: transactions } = sb
-      ? await sb
-          .from("wallet_transactions")
-          .select("id, type, amount, bucket, status, created_at")
-          .eq("user_id", user.sub)
-          .order("created_at", { ascending: false })
-          .limit(8)
-      : { data: [] };
+    const [{ data: transactions }, { data: userRow }] = sb
+      ? await Promise.all([
+          sb
+            .from("wallet_transactions")
+            .select("id, type, amount, bucket, status, created_at")
+            .eq("user_id", user.sub)
+            .order("created_at", { ascending: false })
+            .limit(8),
+          sb
+            .from("users")
+            .select("profile_completed")
+            .eq("id", user.sub)
+            .maybeSingle(),
+        ])
+      : [{ data: [] }, { data: null }];
 
     return NextResponse.json({
       authenticated: true,
+      profileCompleted: Boolean(userRow?.profile_completed),
+      profileUrl: `${MAIN_APP_URL}/account`,
       user: { id: user.sub, email: user.email ?? null },
       wallet,
       usdToInrRate,

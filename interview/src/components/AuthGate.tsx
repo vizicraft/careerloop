@@ -3,8 +3,14 @@
 import * as React from "react";
 
 interface AuthGateState {
-  status: "checking" | "mobile_blocked" | "authenticated" | "unauthenticated";
+  status:
+    | "checking"
+    | "mobile_blocked"
+    | "incomplete_profile"
+    | "authenticated"
+    | "unauthenticated";
   loginUrl: string;
+  profileUrl: string;
 }
 
 function isMobileViewportOrUA(): boolean {
@@ -19,6 +25,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
   const [state, setState] = React.useState<AuthGateState>({
     status: "checking",
     loginUrl: "https://www.careerloop.co.in/login?next=/interview",
+    profileUrl: "https://www.careerloop.co.in/account",
   });
 
   React.useEffect(() => {
@@ -57,7 +64,9 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
         const res = await fetch("/api/wallet", { cache: "no-store" });
         const data = (await res.json().catch(() => ({}))) as {
           authenticated?: boolean;
+          profileCompleted?: boolean;
           loginUrl?: string;
+          profileUrl?: string;
         };
         if (cancelled) return;
 
@@ -65,20 +74,44 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
         const targetLogin = baseLogin.includes("?")
           ? baseLogin
           : `${baseLogin}?next=/interview`;
+        const targetProfile = data.profileUrl || "https://www.careerloop.co.in/account";
 
         if (res.ok && data.authenticated) {
-          setState({ status: "authenticated", loginUrl: targetLogin });
+          if (data.profileCompleted === false) {
+            setState({
+              status: "incomplete_profile",
+              loginUrl: targetLogin,
+              profileUrl: targetProfile,
+            });
+            redirectTimer = window.setTimeout(() => {
+              window.location.replace(targetProfile);
+            }, 2200);
+            return;
+          }
+          setState({
+            status: "authenticated",
+            loginUrl: targetLogin,
+            profileUrl: targetProfile,
+          });
           return;
         }
 
-        setState({ status: "unauthenticated", loginUrl: targetLogin });
+        setState({
+          status: "unauthenticated",
+          loginUrl: targetLogin,
+          profileUrl: targetProfile,
+        });
         redirectTimer = window.setTimeout(() => {
           window.location.replace(targetLogin);
         }, 2000);
       } catch {
         if (cancelled) return;
         const targetLogin = "https://www.careerloop.co.in/login?next=/interview";
-        setState({ status: "unauthenticated", loginUrl: targetLogin });
+        setState({
+          status: "unauthenticated",
+          loginUrl: targetLogin,
+          profileUrl: "https://www.careerloop.co.in/account",
+        });
         redirectTimer = window.setTimeout(() => {
           window.location.replace(targetLogin);
         }, 2000);
@@ -114,6 +147,33 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
             className="mt-5 inline-flex w-full items-center justify-center rounded-lg bg-[#1a1917] px-4 py-2.5 text-sm font-medium text-white transition hover:bg-[#33312e]"
           >
             Back to CareerLoop
+          </a>
+        </div>
+      </div>
+    );
+  }
+
+  if (state.status === "incomplete_profile") {
+    return (
+      <div className="flex min-h-dvh items-center justify-center bg-[#f7f5f0] px-6 text-[#1a1917]">
+        <div className="w-full max-w-md rounded-2xl border border-[#e5dfd3] bg-white p-7 shadow-sm">
+          <div className="mb-4 flex items-center gap-3">
+            <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#b84a27] font-mono text-[15px] font-semibold text-white">
+              CL
+            </span>
+            <span className="text-[19px] font-semibold tracking-tight">CareerLoop</span>
+          </div>
+          <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+            <strong>Profile incomplete:</strong> Upload your resume and fill in your college, degree, gender, and phone details to unlock Interview Prep.
+          </div>
+          <p className="mt-3 text-xs text-[#57534e]">
+            Redirecting you to your CareerLoop account…
+          </p>
+          <a
+            href={state.profileUrl}
+            className="mt-5 inline-flex w-full items-center justify-center rounded-lg bg-[#1a1917] px-4 py-2.5 text-sm font-medium text-white transition hover:bg-[#33312e]"
+          >
+            Complete Profile
           </a>
         </div>
       </div>

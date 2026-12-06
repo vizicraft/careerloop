@@ -4,6 +4,8 @@ const SAFE = new Set(['GET', 'HEAD', 'OPTIONS']);
 
 export function csrfGuard(req, res, next) {
   if (SAFE.has(req.method)) return next();
+  // PayU hosted checkout posts back from secure.payu.in / test.payu.in and is verified by SHA-512 hash.
+  if (req.path === '/wallet/payu/callback') return next();
   // Only enforce for cookie-authenticated browser flows; also generally safe for API.
   const origin = req.headers.origin;
   const host = req.headers.host;

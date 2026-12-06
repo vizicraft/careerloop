@@ -10,9 +10,42 @@ export const authRouter = Router();
 
 const DUMMY_HASH = '$2a$12$SY.Mdb1y3ZbPDuz5ZOEVk.FW5UcXhqlfv33sjJVe9zS8KltLiExDe';
 
+const ALLOWED_EMAIL_PROVIDERS = new Set([
+  'gmail.com',
+  'googlemail.com',
+  'hotmail.com',
+  'outlook.com',
+  'live.com',
+  'msn.com',
+  'yahoo.com',
+  'yahoo.co.in',
+  'yahoo.co.uk',
+  'ymail.com',
+  'icloud.com',
+  'me.com',
+  'mac.com',
+  'proton.me',
+  'protonmail.com',
+  'pm.me',
+  'zoho.com',
+  'zohomail.in',
+  'aol.com',
+  'gmx.com',
+  'mail.com',
+  'rediffmail.com',
+  'fastmail.com',
+]);
+
 authRouter.post('/register', async (req, res, next) => {
   try {
     const body = parse(schemas.register, req.body);
+    const domain = body.email.split('@')[1]?.toLowerCase() || '';
+    if (!ALLOWED_EMAIL_PROVIDERS.has(domain)) {
+      audit(req, 'auth.register.blocked_provider', { domain });
+      return res.status(400).json({
+        error: 'This mail provider is not allowed. Please use a common email provider like Gmail, Hotmail, Outlook, Yahoo, or iCloud.',
+      });
+    }
     const sb = getSupabase();
     const { data: existing } = await sb
       .from('users')

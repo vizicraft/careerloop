@@ -4,6 +4,7 @@
    ═══════════════════════════════════════════════════════════════════ */
 
 import { createFluidHero } from "./fluid-hero.js";
+import "./wallet-widget.js";
 
 const root = document.documentElement;
 const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;

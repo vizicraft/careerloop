@@ -23,6 +23,8 @@ const { jobsRouter } = await import('./routes/jobs.js');
 const { eventsRouter } = await import('./routes/events.js');
 const { healthRouter } = await import('./routes/health.js');
 const { contactRouter } = await import('./routes/contact.js');
+const { walletRouter } = await import('./routes/wallet.js');
+const { signHandoffToken } = await import('./utils/auth.js');
 const { notFound, errorHandler } = await import('./middleware/errors.js');
 const { csrfGuard, noStore } = await import('./middleware/security.js');
 
@@ -45,7 +47,7 @@ app.use(helmet({
       "frame-ancestors": ["'none'"],
       "object-src": ["'none'"],
       "base-uri": ["'self'"],
-      "form-action": ["'self'"],
+      "form-action": ["'self'", "https://secure.payu.in", "https://test.payu.in"],
     }
   },
   crossOriginEmbedderPolicy: false, // allow fonts/video; keep rest strict
@@ -102,10 +104,15 @@ app.use('/api/contact', contactRouter);
 app.use('/api/auth', authRouter);
 app.use('/api/jobs', jobsRouter);
 app.use('/api/events', eventsRouter);
+app.use('/api/wallet', noStore, walletRouter);
 
-// Interview redirect (server-side as well)
-app.get(['/interview', '/interview.html'], (_req, res) => {
-  res.redirect(302, 'https://interview.careerloop.co.in/');
+// Interview redirect (server-side, passing a short-lived handoff token if signed in)
+app.get(['/interview', '/interview.html'], (req, res) => {
+  if (req.user) {
+    const token = signHandoffToken(req.user);
+    return res.redirect(302, `${config.interviewUrl}/?token=${encodeURIComponent(token)}`);
+  }
+  return res.redirect(302, `${config.interviewUrl}/`);
 });
 
 // Static files

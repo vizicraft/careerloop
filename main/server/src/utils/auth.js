@@ -25,6 +25,14 @@ export function signToken(user) {
   );
 }
 
+export function signHandoffToken(user) {
+  return jwt.sign(
+    { sub: user.id, role: user.role, email: user.email, purpose: 'interview_handoff' },
+    config.jwtSecret,
+    { expiresIn: '5m', algorithm: 'HS256' }
+  );
+}
+
 export function verifyToken(token) {
   return jwt.verify(token, config.jwtSecret, { algorithms: ['HS256'] });
 }
@@ -35,6 +43,7 @@ export function cookieOptions() {
     sameSite: 'lax',
     secure: config.cookieSecure,
     path: '/',
+    ...(config.cookieDomain ? { domain: config.cookieDomain } : {}),
     maxAge: 7 * 24 * 60 * 60 * 1000,
   };
 }

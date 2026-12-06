@@ -59,6 +59,68 @@ export function SetupForm({
   const [trackPickerOpen, setTrackPickerOpen] = React.useState(false);
   const [starting, setStarting] = React.useState(false);
   const [remoteQuestion, setRemoteQuestion] = React.useState<PracticeQuestion | null>(null);
+  const [walletState, setWalletState] = React.useState<{
+    loaded: boolean;
+    authenticated: boolean;
+    totalCredits: number;
+    dailyFree: number;
+    paid: number;
+    loginUrl: string;
+    rechargeUrl: string;
+  }>({
+    loaded: false,
+    authenticated: false,
+    totalCredits: 0,
+    dailyFree: 0,
+    paid: 0,
+    loginUrl: "https://www.careerloop.co.in/login.html",
+    rechargeUrl: "https://www.careerloop.co.in/account.html#wallet",
+  });
+  const [walletError, setWalletError] = React.useState<{
+    message: string;
+    actionUrl?: string;
+    actionLabel?: string;
+  } | null>(null);
+
+  React.useEffect(() => {
+    let cancelled = false;
+    async function syncWallet() {
+      const params = new URLSearchParams(window.location.search);
+      const token = params.get("token");
+      if (token) {
+        await fetch("/api/wallet", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ token }),
+        }).catch(() => {});
+        params.delete("token");
+        const nextUrl = `${window.location.pathname}${params.toString() ? `?${params.toString()}` : ""}${window.location.hash}`;
+        window.history.replaceState({}, "", nextUrl);
+      }
+      const res = await fetch("/api/wallet").catch(() => null);
+      if (!res || !res.ok || cancelled) return;
+      const data = (await res.json()) as {
+        authenticated?: boolean;
+        wallet?: { total_credits: number; daily_free_credits: number; paid_credits: number } | null;
+        loginUrl?: string;
+        rechargeUrl?: string;
+      };
+      if (cancelled) return;
+      setWalletState({
+        loaded: true,
+        authenticated: Boolean(data.authenticated),
+        totalCredits: data.wallet?.total_credits ?? 0,
+        dailyFree: data.wallet?.daily_free_credits ?? 0,
+        paid: data.wallet?.paid_credits ?? 0,
+        loginUrl: data.loginUrl || "https://www.careerloop.co.in/login.html",
+        rechargeUrl: data.rechargeUrl || "https://www.careerloop.co.in/account.html#wallet",
+      });
+    }
+    void syncWallet();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   React.useEffect(() => {
     if (!initialQuestionId || initialQ) return;
@@ -121,8 +183,51 @@ export function SetupForm({
 
   const start = async () => {
     setStarting(true);
+    setWalletError(null);
     try {
       const id = crypto.randomUUID();
+      const consumeRes = await fetch("/api/wallet/consume", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          interviewId: id,
+          mode,
+          track: mode === "peer" ? "system-design" : track,
+          questionId: selectedQuestion.id,
+        }),
+      });
+      if (!consumeRes.ok) {
+        const errData = (await consumeRes.json().catch(() => ({}))) as {
+          error?: string;
+          code?: string;
+          loginUrl?: string;
+          rechargeUrl?: string;
+        };
+        setWalletError({
+          message: errData.error || "Unable to verify wallet credits.",
+          actionUrl:
+            errData.code === "UNAUTHENTICATED"
+              ? errData.loginUrl || walletState.loginUrl
+              : errData.rechargeUrl || walletState.rechargeUrl,
+          actionLabel:
+            errData.code === "UNAUTHENTICATED"
+              ? "Sign in on CareerLoop"
+              : "Recharge Wallet ($1 = 1 credit)",
+        });
+        setStarting(false);
+        return;
+      }
+      const consumeData = (await consumeRes.json().catch(() => ({}))) as {
+        wallet?: { total_credits: number; daily_free_credits: number; paid_credits: number };
+      };
+      if (consumeData.wallet) {
+        setWalletState((prev) => ({
+          ...prev,
+          totalCredits: consumeData.wallet!.total_credits,
+          dailyFree: consumeData.wallet!.daily_free_credits,
+          paid: consumeData.wallet!.paid_credits,
+        }));
+      }
       let scenarioId =
         track === "system-design" &&
         SCENARIO_POOL.some((s) => s.id === selectedQuestion.id)
@@ -437,6 +542,55 @@ export function SetupForm({
                 ? "Text-only mode: no microphone permission will be requested. Your timer starts when you click Begin."
                 : "Your microphone and speaker check runs first; your timer starts when you begin."}
           </p>
+
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs">
+            <span className="text-slate-700">
+              Cost: <strong className="font-semibold text-slate-900">1 credit</strong> per interview
+              {walletState.loaded && walletState.authenticated ? (
+                <>
+                  {" · "}Balance:{" "}
+                  <strong className="font-semibold text-slate-900">
+                    {walletState.totalCredits} cr
+                  </strong>{" "}
+                  <span className="text-slate-500">
+                    ({walletState.dailyFree} daily + {walletState.paid} paid)
+                  </span>
+                </>
+              ) : walletState.loaded ? (
+                <span className="text-slate-500"> · Sign in required</span>
+              ) : null}
+            </span>
+            <a
+              href={
+                walletState.loaded && !walletState.authenticated
+                  ? walletState.loginUrl
+                  : walletState.rechargeUrl
+              }
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-semibold text-blue-600 hover:underline"
+            >
+              {walletState.loaded && !walletState.authenticated
+                ? "Sign in"
+                : "Recharge ($1 = 1 cr)"}
+            </a>
+          </div>
+
+          {walletError ? (
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-800">
+              <span>{walletError.message}</span>
+              {walletError.actionUrl ? (
+                <a
+                  href={walletError.actionUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-semibold text-red-900 underline"
+                >
+                  {walletError.actionLabel}
+                </a>
+              ) : null}
+            </div>
+          ) : null}
 
           <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
             <Link href="/">

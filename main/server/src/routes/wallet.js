@@ -1,0 +1,215 @@
+import crypto from 'node:crypto';
+import { Router } from 'express';
+import { getSupabase } from '../db/db.js';
+import { requireAuth } from '../middleware/auth.js';
+import { config } from '../config.js';
+import { newId, signHandoffToken } from '../utils/auth.js';
+import { audit } from '../utils/audit.js';
+
+export const walletRouter = Router();
+
+function sha512Hex(input) {
+  return crypto.createHash('sha512').update(input, 'utf8').digest('hex').toLowerCase();
+}
+
+function timingSafeHexEqual(a, b) {
+  if (!a || !b || a.length !== b.length) return false;
+  return crypto.timingSafeEqual(Buffer.from(a, 'utf8'), Buffer.from(b, 'utf8'));
+}
+
+function resolveBaseUrl(req) {
+  if (config.appBaseUrl) return config.appBaseUrl;
+  const proto = req.headers['x-forwarded-proto'] || req.protocol || 'https';
+  const host = req.headers['x-forwarded-host'] || req.get('host');
+  return `${proto}://${host}`;
+}
+
+walletRouter.get('/', requireAuth, async (req, res, next) => {
+  try {
+    const sb = getSupabase();
+    const { data: walletRows, error: wErr } = await sb.rpc('ensure_daily_wallet', {
+      p_user_id: req.user.id,
+    });
+    if (wErr) throw new Error(wErr.message);
+
+    const wallet = Array.isArray(walletRows) ? walletRows[0] : walletRows;
+    const { data: transactions, error: tErr } = await sb
+      .from('wallet_transactions')
+      .select('id, type, amount, bucket, status, provider, txnid, created_at')
+      .eq('user_id', req.user.id)
+      .order('created_at', { ascending: false })
+      .limit(15);
+    if (tErr) throw new Error(tErr.message);
+
+    res.json({
+      wallet: {
+        daily_free_credits: wallet?.daily_free_credits ?? 10,
+        paid_credits: wallet?.paid_credits ?? 0,
+        total_credits: wallet?.total_credits ?? 10,
+        last_daily_grant_date: wallet?.last_daily_grant_date ?? null,
+      },
+      creditPriceUsd: 1,
+      dailyFreeUsd: 10,
+      transactions: transactions || [],
+    });
+  } catch (e) {
+    next(e);
+  }
+});
+
+walletRouter.get('/handoff', requireAuth, (req, res) => {
+  const token = signHandoffToken(req.user);
+  res.json({ url: `${config.interviewUrl}/?token=${encodeURIComponent(token)}` });
+});
+
+walletRouter.post('/recharge/payu', requireAuth, async (req, res, next) => {
+  try {
+    if (!config.payuKey || !config.payuSalt) {
+      return res.status(503).json({ error: 'PayU payment gateway is not configured yet' });
+    }
+
+    const rawCredits = Number(req.body?.credits);
+    if (!Number.isInteger(rawCredits) || rawCredits < 1 || rawCredits > 1000) {
+      return res.status(400).json({ error: 'Please enter a whole credit amount between 1 and 1000 ($1 = 1 credit)' });
+    }
+
+    const txnid = newId('clw');
+    const amount = rawCredits.toFixed(2);
+    const productinfo = `CareerLoop Credits (${rawCredits})`;
+    const firstname = (req.user.name || 'CareerLoop User').trim().slice(0, 60);
+    const email = req.user.email;
+    const udf1 = req.user.id;
+    const udf2 = String(rawCredits);
+
+    const sb = getSupabase();
+    await sb.rpc('ensure_daily_wallet', { p_user_id: req.user.id });
+
+    const { error: txErr } = await sb.from('wallet_transactions').insert({
+      id: newId('wtx'),
+      user_id: req.user.id,
+      type: 'recharge',
+      amount: rawCredits,
+      bucket: 'paid',
+      status: 'pending',
+      provider: 'payu',
+      txnid,
+      meta: { amount_usd: rawCredits, credits: rawCredits },
+    });
+    if (txErr) throw new Error(txErr.message);
+
+    // PayU request hash: key|txnid|amount|productinfo|firstname|email|udf1..udf10|salt
+    const hashInput = [
+      config.payuKey,
+      txnid,
+      amount,
+      productinfo,
+      firstname,
+      email,
+      udf1,
+      udf2,
+      '', '', '', '', '', '', '', '',
+      config.payuSalt,
+    ].join('|');
+    const hash = sha512Hex(hashInput);
+
+    const callbackUrl = `${resolveBaseUrl(req)}/api/wallet/payu/callback`;
+    audit(req, 'wallet.recharge.init', { userId: req.user.id, txnid, credits: rawCredits });
+
+    res.json({
+      actionUrl: config.payuBaseUrl,
+      fields: {
+        key: config.payuKey,
+        txnid,
+        amount,
+        productinfo,
+        firstname,
+        email,
+        phone: '9999999999',
+        surl: callbackUrl,
+        furl: callbackUrl,
+        udf1,
+        udf2,
+        hash,
+      },
+    });
+  } catch (e) {
+    next(e);
+  }
+});
+
+walletRouter.post('/payu/callback', async (req, res) => {
+  try {
+    if (!config.payuKey || !config.payuSalt) {
+      return res.redirect(303, '/account.html?wallet=not_configured');
+    }
+
+    const p = req.body || {};
+    const status = String(p.status || '').toLowerCase();
+    const txnid = String(p.txnid || '');
+    const amount = String(p.amount || '');
+    const productinfo = String(p.productinfo || '');
+    const firstname = String(p.firstname || '');
+    const email = String(p.email || '');
+    const udf1 = String(p.udf1 || '');
+    const udf2 = String(p.udf2 || '');
+    const receivedHash = String(p.hash || '').toLowerCase();
+    const additionalCharges = p.additionalCharges ? String(p.additionalCharges) : '';
+
+    const baseReverse = [
+      config.payuSalt,
+      status,
+      '', '', '', '', '', '', '', '',
+      udf2,
+      udf1,
+      email,
+      firstname,
+      productinfo,
+      amount,
+      txnid,
+      config.payuKey,
+    ].join('|');
+    const expectedHash = sha512Hex(additionalCharges ? `${additionalCharges}|${baseReverse}` : baseReverse);
+
+    if (!txnid || !timingSafeHexEqual(receivedHash, expectedHash)) {
+      return res.redirect(303, '/account.html?wallet=invalid_signature');
+    }
+
+    const sb = getSupabase();
+    const { data: txRow } = await sb
+      .from('wallet_transactions')
+      .select('user_id, amount')
+      .eq('txnid', txnid)
+      .maybeSingle();
+
+    const userId = txRow?.user_id || udf1;
+    const credits = Number(txRow?.amount || udf2 || 0);
+
+    if (status === 'success' && userId && Number.isInteger(credits) && credits >= 1) {
+      await sb.rpc('complete_wallet_recharge', {
+        p_txnid: txnid,
+        p_user_id: userId,
+        p_credits: credits,
+        p_meta: {
+          mihpayid: p.mihpayid || null,
+          amount,
+          payu_status: status,
+        },
+      });
+      return res.redirect(303, `/account.html?wallet=success&credits=${credits}`);
+    }
+
+    if (txRow) {
+      await sb
+        .from('wallet_transactions')
+        .update({
+          status: 'failed',
+          meta: { mihpayid: p.mihpayid || null, payu_status: status, error: p.error_Message || null },
+        })
+        .eq('txnid', txnid);
+    }
+    return res.redirect(303, '/account.html?wallet=failed');
+  } catch (e) {
+    console.error('[payu callback error]', e);
+    return res.redirect(303, '/account.html?wallet=error');
+  }
+});

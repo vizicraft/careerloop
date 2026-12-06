@@ -12,3 +12,6 @@ dist/
 .wrangler/
 .vercel
 .env*
+
+.next/
+tsconfig.tsbuildinfo

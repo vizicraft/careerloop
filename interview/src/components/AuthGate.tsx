@@ -188,9 +188,13 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
     return (
       <div className="flex min-h-dvh items-center justify-center bg-[#f7f5f0] px-6 text-[#1a1917]">
         <div className="text-center">
-          <div className="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-lg bg-[#b84a27] font-mono text-[15px] font-semibold text-white">
-            CL
-          </div>
+          <img
+            src="/careerloop-logo.png"
+            alt="CareerLoop"
+            width={40}
+            height={40}
+            className="mx-auto mb-3 h-10 w-10 rounded-lg object-contain"
+          />
           <p className="text-sm text-[#57534e]">Checking CareerLoop session…</p>
         </div>
       </div>
@@ -201,9 +205,13 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
     <div className="flex min-h-dvh items-center justify-center bg-[#f7f5f0] px-6 text-[#1a1917]">
       <div className="w-full max-w-md rounded-2xl border border-[#e5dfd3] bg-white p-7 shadow-sm">
         <div className="mb-4 flex items-center gap-3">
-          <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#b84a27] font-mono text-[15px] font-semibold text-white">
-            CL
-          </span>
+          <img
+            src="/careerloop-logo.png"
+            alt="CareerLoop"
+            width={40}
+            height={40}
+            className="h-10 w-10 rounded-lg object-contain"
+          />
           <span className="text-[19px] font-semibold tracking-tight">CareerLoop</span>
         </div>
         <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">

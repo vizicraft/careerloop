@@ -8,6 +8,29 @@ import { audit } from '../utils/audit.js';
 
 export const walletRouter = Router();
 
+let cachedFxRate = { rate: config.usdToInrRate, fetchedAt: 0 };
+
+async function getUsdToInrRate() {
+  const now = Date.now();
+  if (cachedFxRate.fetchedAt && now - cachedFxRate.fetchedAt < 60 * 60 * 1000) {
+    return cachedFxRate.rate;
+  }
+  try {
+    const resp = await fetch('https://open.er-api.com/v6/latest/USD', { signal: AbortSignal.timeout(3000) });
+    if (resp.ok) {
+      const data = await resp.json();
+      const liveRate = Number(data?.rates?.INR);
+      if (Number.isFinite(liveRate) && liveRate > 50 && liveRate < 200) {
+        cachedFxRate = { rate: Number(liveRate.toFixed(2)), fetchedAt: now };
+        return cachedFxRate.rate;
+      }
+    }
+  } catch {
+    // fallback to configured rate
+  }
+  return config.usdToInrRate;
+}
+
 function sha512Hex(input) {
   return crypto.createHash('sha512').update(input, 'utf8').digest('hex').toLowerCase();
 }
@@ -41,6 +64,7 @@ walletRouter.get('/', requireAuth, async (req, res, next) => {
       .limit(15);
     if (tErr) throw new Error(tErr.message);
 
+    const usdToInr = await getUsdToInrRate();
     res.json({
       wallet: {
         daily_free_credits: wallet?.daily_free_credits ?? 10,
@@ -50,6 +74,7 @@ walletRouter.get('/', requireAuth, async (req, res, next) => {
       },
       creditPriceUsd: 1,
       dailyFreeUsd: 10,
+      usdToInrRate: usdToInr,
       transactions: transactions || [],
     });
   } catch (e) {
@@ -68,18 +93,19 @@ walletRouter.post('/recharge/payu', requireAuth, async (req, res, next) => {
       return res.status(503).json({ error: 'PayU payment gateway is not configured yet' });
     }
 
-    const rawCredits = Number(req.body?.credits);
-    if (!Number.isInteger(rawCredits) || rawCredits < 1 || rawCredits > 1000) {
-      return res.status(400).json({ error: 'Please enter a whole credit amount between 1 and 1000 ($1 = 1 credit)' });
+    const rawUsd = Number(req.body?.credits);
+    if (!Number.isInteger(rawUsd) || rawUsd < 1 || rawUsd > 1000) {
+      return res.status(400).json({ error: 'Please enter a whole dollar amount between $1 and $1000.' });
     }
 
+    const usdToInr = await getUsdToInrRate();
     const txnid = newId('clw');
-    const amount = rawCredits.toFixed(2);
-    const productinfo = `CareerLoop Credits (${rawCredits})`;
+    const amount = (rawUsd * usdToInr).toFixed(2);
+    const productinfo = `CareerLoop Wallet ($${rawUsd})`;
     const firstname = (req.user.name || 'CareerLoop User').trim().slice(0, 60);
     const email = req.user.email;
     const udf1 = req.user.id;
-    const udf2 = String(rawCredits);
+    const udf2 = String(rawUsd);
 
     const sb = getSupabase();
     await sb.rpc('ensure_daily_wallet', { p_user_id: req.user.id });
@@ -88,12 +114,12 @@ walletRouter.post('/recharge/payu', requireAuth, async (req, res, next) => {
       id: newId('wtx'),
       user_id: req.user.id,
       type: 'recharge',
-      amount: rawCredits,
+      amount: rawUsd,
       bucket: 'paid',
       status: 'pending',
       provider: 'payu',
       txnid,
-      meta: { amount_usd: rawCredits, credits: rawCredits },
+      meta: { amount_usd: rawUsd, amount_inr: Number(amount), usd_to_inr: usdToInr },
     });
     if (txErr) throw new Error(txErr.message);
 
@@ -113,7 +139,7 @@ walletRouter.post('/recharge/payu', requireAuth, async (req, res, next) => {
     const hash = sha512Hex(hashInput);
 
     const callbackUrl = `${resolveBaseUrl(req)}/api/wallet/payu/callback`;
-    audit(req, 'wallet.recharge.init', { userId: req.user.id, txnid, credits: rawCredits });
+    audit(req, 'wallet.recharge.init', { userId: req.user.id, txnid, usd: rawUsd, inr: amount });
 
     res.json({
       actionUrl: config.payuBaseUrl,

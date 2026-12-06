@@ -200,7 +200,7 @@ export function SetupForm({
           actionLabel:
             errData.code === "UNAUTHENTICATED"
               ? "Sign in on CareerLoop"
-              : "Recharge Wallet ($1 = 1 credit)",
+              : "Recharge Wallet",
         });
         setStarting(false);
         return;
@@ -533,15 +533,15 @@ export function SetupForm({
 
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs">
             <span className="text-slate-700">
-              Cost: <strong className="font-semibold text-slate-900">1 credit</strong> per interview
+              Cost: <strong className="font-semibold text-slate-900">$1</strong> per interview
               {walletState.loaded && walletState.authenticated ? (
                 <>
                   {" · "}Balance:{" "}
                   <strong className="font-semibold text-slate-900">
-                    {walletState.totalCredits} cr
+                    ${walletState.totalCredits}
                   </strong>{" "}
                   <span className="text-slate-500">
-                    ({walletState.dailyFree} daily + {walletState.paid} paid)
+                    (${walletState.dailyFree} daily + ${walletState.paid} paid)
                   </span>
                 </>
               ) : walletState.loaded ? (
@@ -560,7 +560,7 @@ export function SetupForm({
             >
               {walletState.loaded && !walletState.authenticated
                 ? "Sign in"
-                : "Recharge ($1 = 1 cr)"}
+                : "Recharge"}
             </a>
           </div>
 

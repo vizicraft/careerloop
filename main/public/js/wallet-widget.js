@@ -322,16 +322,13 @@ function renderTransactions(modal, transactions) {
 
 function updateModalBalance(modal, walletData) {
   modal.querySelector('[data-w-total]').textContent = `$${walletData.total_credits}`;
-  modal.querySelector('[data-w-total-cr]').textContent = `${walletData.total_credits} cr`;
   modal.querySelector('[data-w-daily]').textContent = `$${walletData.daily_free_credits}`;
-  modal.querySelector('[data-w-daily-cr]').textContent = `${walletData.daily_free_credits} cr`;
   modal.querySelector('[data-w-paid]').textContent = `$${walletData.paid_credits}`;
-  modal.querySelector('[data-w-paid-cr]').textContent = `${walletData.paid_credits} cr`;
   const pillStrong = document.querySelector('[data-cl-wallet-btn] strong');
   if (pillStrong) pillStrong.textContent = `$${walletData.total_credits}`;
 }
 
-function ensureModal(walletData, transactions) {
+function ensureModal(walletData, transactions, usdToInrRate = 85) {
   let modal = document.getElementById(MODAL_ID);
   if (!modal) {
     modal = document.createElement('div');
@@ -345,31 +342,32 @@ function ensureModal(walletData, transactions) {
           <button type="button" class="cl-wallet-card__close" data-wallet-close aria-label="Close">×</button>
         </div>
         <div class="cl-wallet-stats">
-          <div class="cl-wallet-stat"><span>Total</span><strong data-w-total>$0</strong><small data-w-total-cr>0 cr</small></div>
-          <div class="cl-wallet-stat"><span>Daily Free</span><strong data-w-daily>$0</strong><small data-w-daily-cr>0 cr</small></div>
-          <div class="cl-wallet-stat"><span>Paid</span><strong data-w-paid>$0</strong><small data-w-paid-cr>0 cr</small></div>
+          <div class="cl-wallet-stat"><span>Total</span><strong data-w-total>$0</strong></div>
+          <div class="cl-wallet-stat"><span>Daily Free</span><strong data-w-daily>$0</strong></div>
+          <div class="cl-wallet-stat"><span>Paid</span><strong data-w-paid>$0</strong></div>
         </div>
         <div class="cl-wallet-presets">
-          <button type="button" class="cl-wallet-preset" data-preset="5">$5 · 5 cr</button>
-          <button type="button" class="cl-wallet-preset is-active" data-preset="10">$10 · 10 cr</button>
-          <button type="button" class="cl-wallet-preset" data-preset="25">$25 · 25 cr</button>
-          <button type="button" class="cl-wallet-preset" data-preset="50">$50 · 50 cr</button>
+          <button type="button" class="cl-wallet-preset" data-preset="5">$5</button>
+          <button type="button" class="cl-wallet-preset is-active" data-preset="10">$10</button>
+          <button type="button" class="cl-wallet-preset" data-preset="25">$25</button>
+          <button type="button" class="cl-wallet-preset" data-preset="50">$50</button>
         </div>
-        <input type="number" min="1" max="1000" step="1" value="10" class="cl-wallet-input" data-w-amount aria-label="Recharge amount in USD" placeholder="Amount in USD ($1 = 1 credit)" />
-        <button type="button" class="cl-wallet-submit" data-w-submit>Recharge $10 (10 credits) via PayU</button>
+        <input type="number" min="1" max="1000" step="1" value="10" class="cl-wallet-input" data-w-amount aria-label="Recharge amount in USD" placeholder="Amount in USD ($)" />
+        <button type="button" class="cl-wallet-submit" data-w-submit>Recharge $10 via PayU</button>
+        <p class="cl-wallet-note" data-w-fx style="margin-top:6px;text-align:center"></p>
         <div class="cl-wallet-redeem">
           <input type="text" maxlength="40" class="cl-wallet-input" data-w-code aria-label="Redeem gift or promo code" placeholder="Gift / redeem code (e.g. CL-XXXX)" />
           <button type="button" data-w-redeem>Redeem</button>
         </div>
         <p class="cl-wallet-err" data-w-err hidden></p>
         <p class="cl-wallet-ok" data-w-ok hidden></p>
-        <a class="cl-wallet-cta" href="/interview.html" target="_blank" rel="noopener noreferrer">Start Interview ($1 · 1 credit)</a>
+        <a class="cl-wallet-cta" href="/interview.html" target="_blank" rel="noopener noreferrer">Start Interview ($1)</a>
         <p class="cl-wallet-mobile-only">Switch to a desktop browser to launch Interview Prep.</p>
         <div class="cl-wallet-history">
           <p class="cl-wallet-history__title">Recent wallet activity</p>
           <div class="cl-wallet-history__list" data-w-txs></div>
         </div>
-        <p class="cl-wallet-note">$1 = 1 credit. You receive $10 (10 credits) free daily (resets daily). Each interview uses $1 (1 credit).</p>
+        <p class="cl-wallet-note">You receive $10 free daily (resets daily). Each interview uses $1.</p>
       </div>
     `;
     document.body.appendChild(modal);
@@ -382,10 +380,16 @@ function ensureModal(walletData, transactions) {
     const okEl = modal.querySelector('[data-w-ok]');
     const presets = [...modal.querySelectorAll('[data-preset]')];
 
+    const fxEl = modal.querySelector('[data-w-fx]');
     const syncLabel = () => {
       const n = Math.max(1, Math.min(1000, Math.floor(Number(amountInput.value) || 0)));
-      submitBtn.textContent = `Recharge $${n} (${n} credit${n === 1 ? '' : 's'}) via PayU`;
+      submitBtn.textContent = `Recharge $${n} via PayU`;
+      if (fxEl) {
+        const inr = (n * usdToInrRate).toFixed(2);
+        fxEl.textContent = `PayU checkout converts $${n} USD → ₹${inr} INR (₹${usdToInrRate}/USD)`;
+      }
     };
+    syncLabel();
 
     presets.forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -453,7 +457,7 @@ function ensureModal(walletData, transactions) {
         if (data.wallet) updateModalBalance(modal, data.wallet);
         const refreshed = await fetch('/api/wallet', { credentials: 'same-origin' }).then((r) => r.ok ? r.json() : null).catch(() => null);
         if (refreshed?.transactions) renderTransactions(modal, refreshed.transactions);
-        okEl.textContent = `Redeemed +$${data.creditsAdded} (${data.creditsAdded} credits)!`;
+        okEl.textContent = `Redeemed +$${data.creditsAdded}!`;
         okEl.hidden = false;
       } catch (err) {
         errEl.textContent = err.message || 'Could not redeem code.';
@@ -480,12 +484,14 @@ async function initWalletWidget() {
 
   let walletData = null;
   let transactions = [];
+  let usdToInrRate = 85;
   try {
     const res = await fetch('/api/wallet', { credentials: 'same-origin' });
     if (res.ok) {
       const data = await res.json();
       walletData = data.wallet;
       transactions = data.transactions || [];
+      if (data.usdToInrRate) usdToInrRate = Number(data.usdToInrRate);
     }
   } catch {
     return;
@@ -507,7 +513,7 @@ async function initWalletWidget() {
   btn.type = 'button';
   btn.className = 'cl-wallet-pill';
   btn.dataset.clWalletBtn = '1';
-  btn.title = `$${walletData.total_credits} (${walletData.total_credits} credits)`;
+  btn.title = `$${walletData.total_credits} balance ($${walletData.daily_free_credits} daily + $${walletData.paid_credits} paid)`;
   btn.innerHTML = `
     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
       <path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/>
@@ -517,7 +523,7 @@ async function initWalletWidget() {
     <span class="cl-wallet-pill__badge" aria-hidden="true">+</span>
   `;
 
-  const modal = ensureModal(walletData, transactions);
+  const modal = ensureModal(walletData, transactions, usdToInrRate);
   btn.addEventListener('click', () => {
     modal.hidden = false;
   });

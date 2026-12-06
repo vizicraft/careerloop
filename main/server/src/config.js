@@ -17,6 +17,7 @@ export const config = {
   payuSalt: env.PAYU_SALT || '',
   payuMode: env.PAYU_MODE || 'live',
   payuBaseUrl: (env.PAYU_MODE || 'live') === 'test' ? 'https://test.payu.in/_payment' : 'https://secure.payu.in/_payment',
+  usdToInrRate: Number(env.USD_TO_INR_RATE || 85),
   appBaseUrl: (env.APP_BASE_URL || '').replace(/\/+$/, ''),
   interviewUrl: (env.INTERVIEW_APP_URL || 'https://interview.careerloop.co.in').replace(/\/+$/, ''),
   dbPath: env.DATABASE_PATH || './data/careerloop.db',
